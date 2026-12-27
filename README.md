@@ -7,6 +7,10 @@ safari truck and year circle. It makes a three-color 3MF (a 3D printer model fil
 
 ## Use it
 
+**Online:** <https://traviswolverton.github.io/name-bead-maker/>
+
+**On your computer:**
+
 1. Press **Code**, then **Download ZIP**, and unzip it on a computer.
 2. Open `name-beads/index.html` in a browser. Nothing needs installing.
 3. Type a name, choose colors and size, and press **Download 3MF**. For a team, press **Team list** and paste or upload the names;
