@@ -387,18 +387,21 @@ const Beads = (() => {
 
   const unpack = (rings) => rings.map((r) => { const p = []; for (let i = 0; i < r.length; i += 2) p.push({ X: r[i] * 10, Y: r[i + 1] * 10 }); return p; });
   const charms = {};
-  function charmPaths(name) {                               // name is 'bow' or 'truck'
+  // The Rockstar lettering gets its own bow, and a guitar in place of the truck.
+  const bowPrint = (o) => o.font === 'rockstar' ? 'shimmer' : 'bow', endCharm = (o) => o.font === 'rockstar' ? 'guitar' : 'truck';
+  function charmPaths(name) {                               // name is 'bow', 'shimmer' (the same bow in crushed crystal), 'truck' or 'guitar'
     if (!charms[name]) {
       // Rings of each area come as outlines and holes, so fill them even-odd.
       const fill = (p) => Clipper.SimplifyPolygons(unpack(p), PF.pftEvenOdd), d = DATA[name];
-      const light = tidy(fill(d.light)), dark = tidy(minus(fill(d.dark), light)), body = fill(d.body);
-      charms[name] = { body, ground: tidy(open(minus(minus(body, dark), light), 0.1)), dark, light };
+      const light = tidy(fill(d.light)), dark = tidy(minus(fill(d.dark), light)), body = fill((d.body ? d : DATA.bow).body);
+      charms[name] = { body, ground: tidy(open(minus(minus(body, dark), light), 0.1)), dark, light, low: fill(d.low || []), high: fill(d.high || []) };
     }
     return charms[name];
   }
-  function charm(name) {
-    const f = charmPaths(name), base = { v: [...DATA[name].v], t: [...DATA[name].t] }, z = THICK - INLAY;
+  function charm(kind, o) {
+    const f = charmPaths(kind === 'bow' ? bowPrint(o) : kind), base = { v: [...DATA[kind].v], t: [...DATA[kind].t] }, z = THICK - INLAY;
     add(base, extrude(f.ground, z, THICK));
+    add(base, extrude(f.low, THICK, THICK + 0.2)); add(base, extrude(f.high, THICK, THICK + 0.4));   // facets, one and two layers proud
     return [['base', 3, base], ['dark print', 1, extrude(f.dark, z, THICK)], ['bright print', 2, extrude(f.light, z, THICK)]];
   }
 
@@ -411,13 +414,13 @@ const Beads = (() => {
     return box[3] + low;
   }
 
-  // Everything on the chain from the top down, after the clip: bow, letters, year, truck.
+  // Everything on the chain from the top down, after the clip: bow, letters, year, truck or guitar.
   function chain(chars, o) {
     const out = [], h = (n) => DATA[n].box[3] - DATA[n].box[1], w = (n) => DATA[n].box[2] - DATA[n].box[0];
-    if (o.bow) out.push({ kind: 'bow', name: 'Leopard bow', w: w('bow'), d: h('bow'), long: bowDrop(o) });
+    if (o.bow) out.push({ kind: 'bow', name: bowPrint(o) === 'bow' ? 'Leopard bow' : 'Shimmer bow', w: w('bow'), d: h('bow'), long: bowDrop(o) });
     chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch}`, w: o.size, d: o.size, long: o.size }));
     if (o.year) out.push({ kind: 'bead', ch: { year: o.year }, name: `Year ${o.year}`, w: o.size, d: o.size, long: o.size });
-    if (o.truck) out.push({ kind: 'truck', name: 'Safari truck', w: w('truck'), d: h('truck'), long: h('truck') });
+    if (o.truck) { const n = endCharm(o); out.push({ kind: n, name: n === 'truck' ? 'Safari truck' : 'Guitar', w: w(n), d: h(n), long: n === 'truck' ? h(n) : DATA[n].top - DATA[n].box[1] }); }
     return out;
   }
 
@@ -446,7 +449,7 @@ const Beads = (() => {
 
   const plate = (chars, o) => layout(chars, o).items.map((it) => {
     const b = it.kind in DATA ? DATA[it.kind].box : [0, 0, 0, 0];      // charms are not centred on their own origin
-    return { ...it, ox: it.x - (b[0] + b[2]) / 2, oy: it.y - (b[1] + b[3]) / 2, parts: it.kind === 'bead' ? bead(it.ch, o) : it.kind === 'spacer' ? [['spacer', o.spacer, it.mesh]] : charm(it.kind) };
+    return { ...it, ox: it.x - (b[0] + b[2]) / 2, oy: it.y - (b[1] + b[3]) / 2, parts: it.kind === 'bead' ? bead(it.ch, o) : it.kind === 'spacer' ? [['spacer', o.spacer, it.mesh]] : charm(it.kind, o) };
   });
 
   const lengthOf = (chars, o) => { const c = chain(chars, o); return c.reduce((s, i) => s + i.long, 0) + (o.spacers ? (c.length - 1) * Math.round(o.size * 0.22) : 0); };
@@ -541,6 +544,6 @@ const Beads = (() => {
   }
 
   const svgPath = (paths, k = 1) => paths.map((r) => 'M' + r.map((q) => `${(q.X / S * k).toFixed(2)} ${(-q.Y / S * k).toFixed(2)}`).join('L') + 'Z').join('');
-  return { MAX, STYLES, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
+  return { MAX, STYLES, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, bowPrint, endCharm, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
 })();
 if (typeof module !== 'undefined') module.exports = Beads;

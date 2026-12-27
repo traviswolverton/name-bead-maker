@@ -13,7 +13,7 @@ import manifold3d as m3
 from shapely import affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.polygon import orient
-from shapely.ops import unary_union
+from shapely.ops import triangulate, unary_union
 
 # ---- sizes (mm) --------------------------------------------------------
 WIDTH     = 36.0   # overall width
@@ -91,7 +91,8 @@ def clean(g):
     return MultiPolygon(polys(g.buffer(-r).buffer(r).intersection(g).simplify(0.008)))
 
 
-def artwork():
+def shape():
+    """The bow without its print: its separate pieces, the whole face, the edge lines, the fold lines and the body."""
     k = (WIDTH / 2 - RIM - OUTLINE / 2) / max(x for x, _ in spline(LOOP, True))
     mm = lambda g: affinity.scale(g, k, k, origin=(0, 0))
     both = lambda g: [g, affinity.scale(g, -1, 1, origin=(0, 0))]
@@ -103,15 +104,39 @@ def artwork():
     face = unary_union(regions).buffer(OUTLINE / 2, join_style="mitre", mitre_limit=2.5)
     lines = unary_union([LineString(g.exterior.coords).buffer(OUTLINE / 2, join_style="mitre", mitre_limit=2.5) for g in regions]).intersection(face)
     folds = unary_union([g for f in FOLDS for g in both(mm(stroke(f)))]).difference(knot)
-    rng = np.random.default_rng(SEED)
-    dark, light = zip(*[spots(g, rng, folds.buffer(0.3)) for g in regions])
     body = face.buffer(RIM)
     body = Polygon(max(polys(body), key=lambda p: p.area).exterior)
+    return regions, face, lines, folds, body, knot
+
+
+def artwork():
+    regions, face, lines, folds, body, knot = shape()
+    rng = np.random.default_rng(SEED)
+    dark, light = zip(*[spots(g, rng, folds.buffer(0.3)) for g in regions])
     dark = unary_union([*dark, lines, folds])
     dark = dark.buffer(MIN_WIDTH / 2).buffer(-MIN_WIDTH / 2)      # close white gaps too thin to print
     light = clean(unary_union(light).difference(dark))
     dark = clean(dark.intersection(face).difference(light))
     return body.simplify(0.008), dark, light, knot
+
+
+def shimmer():
+    """The other print for the same bow: crushed crystal. Returns the edge lines, a few dark shards, and two sets of
+    facets that stand one and two layers proud, so a real print catches the light."""
+    regions, face, lines, folds, body, _ = shape()
+    rng, step = np.random.default_rng(SEED), 1.9
+    x0, y0, x1, y1 = body.bounds
+    points = [Point(x + rng.uniform(-0.75, 0.75), y + rng.uniform(-0.75, 0.75)) for y in np.arange(y0 - 2, y1 + 3, step) for x in np.arange(x0 - 2, x1 + 3, step)]
+    edge = clean(unary_union([lines, folds]).intersection(face))
+    room, sets = face.difference(edge.buffer(0.12)), ([], [], [])
+    for t in triangulate(unary_union(points)):
+        pick = rng.random()
+        kind = 0 if pick < 0.08 else 1 if pick < 0.46 else 2 if pick < 0.84 else None
+        if kind is not None:
+            sets[kind].append(t.buffer(-0.07, join_style="mitre").intersection(room))
+    # Whole facets only, with their corners left sharp: a piece the nozzle cannot fill is dropped, not rounded off.
+    dark, low, high = [MultiPolygon([p for g in s for p in polys(g) if not p.buffer(-MIN_WIDTH / 2).is_empty]) for s in sets]
+    return edge, dark, low, high
 
 
 def extrude(g, h):

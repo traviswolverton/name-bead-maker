@@ -22,4 +22,6 @@
 
 The bow is an original drawing, and `bow.py` generates its spots. Change `SEED` there for a different pattern.
 
+`bow.py` also draws the shimmer print that the name bead maker puts on this bow with its Rockstar lettering.
+
 To change the size, thickness, outline or hole, edit the values at the top of `bow.py` and run it. The install command is there too.

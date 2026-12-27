@@ -67,10 +67,22 @@ for (const [font] of B.STYLES.slice(1)) for (const size of [26, 32]) {
 const holes = (ch, font) => B.glyph(ch, font).filter((r) => ClipperLib.Clipper.Orientation(r) !== ClipperLib.Clipper.Orientation(B.glyph(ch, font).reduce((a, b) => Math.abs(ClipperLib.Clipper.Area(a)) > Math.abs(ClipperLib.Clipper.Area(b)) ? a : b))).length;
 // Fredoka draws its B with one opening.
 for (const [font] of B.STYLES) for (const [ch, n] of [['O', 1], ['8', 2], ['B', font === 'fredoka' ? 1 : 2], ['A', 1], ['R', 1]]) if (holes(ch, font) < n) { bad++; console.log('BAD closed-up letter', font, ch, holes(ch, font)); }
+// The Rockstar bow and guitar: closed solids, and the bow's raised facets stay on the bow.
+for (const it of B.plate(['A'], { ...opts, font: 'rockstar', year: '' }).filter((i) => i.kind === 'bow' || i.kind === 'guitar')) {
+  for (const [n, , m] of it.parts) check(`${it.name} ${n}`, m);
+  if (it.kind === 'guitar') continue;
+  const v = it.parts[0][2].v, top = v.reduce((a, z, i) => i % 3 === 2 ? Math.max(a, z) : a, 0), wide = v.reduce((a, x, i) => i % 3 === 0 ? Math.max(a, Math.abs(x)) : a, 0);
+  if (it.name !== 'Shimmer bow' || Math.abs(top - 12.4) > 1e-6 || wide > it.w / 2 + 0.01) { bad++; console.log('BAD shimmer bow', it.name, top, wide); }
+}
 // The piece under the bow rests between or against its tails, never above the knot or far below them.
 for (const size of [26, 32, 40]) for (const spacers of [true, false]) {
   const bow = B.chain(['A'], { ...opts, size, spacers })[0];
   if (!(bow.long > bow.d / 2 && bow.long <= bow.d + 0.1)) { bad++; console.log('BAD bow length', size, spacers, bow.long, bow.d); }
+}
+same('rockstar extras', B.chain(['A'], { ...opts, font: 'rockstar' }).map((i) => i.kind), ['bow', 'bead', 'bead', 'guitar']);
+for (let n = 1; n <= 12; n++) for (const size of [26, 34, 40]) {
+  const { items, fits } = B.layout(Array(n).fill('W'), { ...opts, size, font: 'rockstar' });
+  if (size <= 34 && !fits || fits && items.some((i) => i.x - i.w / 2 < 18 || i.x + i.w / 2 > 238 || i.y - i.d / 2 < 2 || i.y + i.d / 2 > 219)) { bad++; console.log('BAD rockstar plate', n, size); }
 }
 if (process.argv[2]) fs.writeFileSync(process.argv[2], B.threeMF(B.parse(process.argv[3] || 'SAFARI'), opts));
 console.log(bad ? `${bad} problems` : 'ok: every character makes closed solids that fit together and fit the plate');

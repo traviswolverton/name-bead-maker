@@ -1,7 +1,7 @@
 # Name bead maker
 
-Type a name and get a 3D-printable keychain: round beads in torn brush lettering, a light-bulb marquee style or six other fonts, with an optional leopard bow,
-safari truck and year circle. It makes a three-color 3MF (a 3D printer model file) that is ready to slice.
+Type a name and get a 3D-printable keychain: round beads in torn brush lettering, a light-bulb marquee style or six other fonts, with an optional leopard or shimmer bow,
+safari truck or guitar, and year circle. It makes a three-color 3MF (a 3D printer model file) that is ready to slice.
 
 ![The page, showing a finished keychain](name-beads/preview.png)
 
