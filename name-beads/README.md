@@ -13,6 +13,9 @@ You can also add a bow, a safari truck or guitar at the bottom of the chain and 
 spreadsheet column headed Name or First Name). You get one ZIP with a 3MF per name, all in the same colors and size.
 The page lists any name it has to shorten, change or leave out.
 
+**Themes:** Safari, Rockstar and Classic each set the lettering, bow, charm and colors in one press. Everything can then be changed
+on its own, so a leopard bow can go with a guitar. Classic uses the six simple fonts and a plain bow.
+
 **Lettering:** Safari (torn brush) and Rockstar (a theater sign with light bulbs and spiked feet) are original drawings, not font
 files. The other six come from [open source fonts](fonts/README.md). Rockstar's bulbs print in the outline color.
 
@@ -21,9 +24,8 @@ files. The other six come from [open source fonts](fonts/README.md). Rockstar's 
 **Print face down:** turns every piece over so its front takes the finish of the build plate, such as a holographic one. It also
 leaves out the shimmer bow's raised facets, so its face is flat. Choose the matching plate type in the slicer.
 
-**Bow and charm:** leopard print, except with Rockstar lettering, which gets a crushed-crystal shimmer bow. Its facets are in the outline color
+**Bow and charm:** leopard, shimmer, plain or none, with a safari truck, a guitar or nothing at the bottom. The shimmer bow's facets are in the outline color
 and stand one or two layers proud to catch the light. A silver or silk filament there gives the most sparkle.
-Rockstar also swaps the safari truck for a guitar.
 
 | File | What it is |
 |---|---|

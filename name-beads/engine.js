@@ -465,28 +465,28 @@ const Beads = (() => {
 
   const unpack = (rings) => rings.map((r) => { const p = []; for (let i = 0; i < r.length; i += 2) p.push({ X: r[i] * 10, Y: r[i + 1] * 10 }); return p; });
   const charms = {};
-  // The Rockstar lettering gets its own bow, and a guitar in place of the truck.
-  const bowPrint = (o) => o.font === 'rockstar' ? 'shimmer' : 'bow', endCharm = (o) => o.font === 'rockstar' ? 'guitar' : 'truck';
-  function charmPaths(name) {                               // name is 'bow', 'shimmer' (the same bow in crushed crystal), 'truck' or 'guitar'
+  // o.bow is 'leopard', 'shimmer' (crushed crystal), 'plain' or nothing; o.charm is 'truck', 'guitar' or nothing.
+  const BOWS = { leopard: 'Leopard bow', shimmer: 'Shimmer bow', plain: 'Plain bow' }, CHARMS = { truck: 'Safari truck', guitar: 'Guitar' };
+  function charmPaths(name) {                               // name is one of BOWS or CHARMS
     if (!charms[name]) {
       // Rings of each area come as outlines and holes, so fill them even-odd.
-      const fill = (p) => Clipper.SimplifyPolygons(unpack(p), PF.pftEvenOdd), d = DATA[name];
+      const fill = (p) => Clipper.SimplifyPolygons(unpack(p), PF.pftEvenOdd), d = name === 'leopard' ? DATA.bow : name === 'plain' ? { light: DATA.shimmer.light, dark: [] } : DATA[name];
       const light = tidy(fill(d.light)), dark = tidy(minus(fill(d.dark), light)), body = fill((d.body ? d : DATA.bow).body);
       charms[name] = { body, ground: tidy(open(minus(minus(body, dark), light), 0.1)), dark, light, low: fill(d.low || []), high: fill(d.high || []) };
     }
     return charms[name];
   }
   function charm(kind, o) {
-    const f = charmPaths(kind === 'bow' ? bowPrint(o) : kind), base = { v: [...DATA[kind].v], t: [...DATA[kind].t] }, z = THICK - INLAY;
+    const f = charmPaths(kind === 'bow' ? o.bow : kind), base = { v: [...DATA[kind].v], t: [...DATA[kind].t] }, z = THICK - INLAY;
     add(base, extrude(f.ground, z, THICK));
     if (!o.facedown) add(base, extrude(f.low, THICK, THICK + 0.2)); if (!o.facedown) add(base, extrude(f.high, THICK, THICK + 0.4));   // facets, one and two layers proud; none when the face lies on the plate
-    return [['base', 3, base], ['dark print', 1, extrude(f.dark, z, THICK)], ['bright print', 2, extrude(f.light, z, THICK)]];
+    return [['base', 3, base], ['dark print', 1, extrude(f.dark, z, THICK)], ['bright print', 2, extrude(f.light, z, THICK)]].filter(([, , m]) => m.t.length);
   }
 
   // How far below the top of the bow the next piece rests, up between the tails: a flat spacer or a round bead.
   function bowDrop(o) {
     const r = o.spacers ? Math.max(o.size * 0.235, o.hole / 2 + 2) : o.size / 2, box = DATA.bow.box;
-    const strip = clip(CT.ctIntersection, charmPaths('bow').body, [toInt([[-r, -99], [r, -99], [r, 0], [-r, 0]])]);
+    const strip = clip(CT.ctIntersection, charmPaths('leopard').body, [toInt([[-r, -99], [r, -99], [r, 0], [-r, 0]])]);
     let low = 0;
     for (const p of strip) for (const q of p) low = Math.max(low, -q.Y / S - (o.spacers ? 0 : r - Math.sqrt(Math.max(0, r * r - (q.X / S) ** 2))));
     return box[3] + low;
@@ -495,10 +495,10 @@ const Beads = (() => {
   // Everything on the chain from the top down, after the clip: bow, letters, year, truck or guitar.
   function chain(chars, o) {
     const out = [], reach = outline(o.shape || 'round', o.size).far(o.spacers ? Math.max(o.size * 0.235, o.hole / 2 + 2) : o.size / 2), long = reach.up + reach.down, h = (n) => DATA[n].box[3] - DATA[n].box[1], w = (n) => DATA[n].box[2] - DATA[n].box[0];
-    if (o.bow) out.push({ kind: 'bow', name: bowPrint(o) === 'bow' ? 'Leopard bow' : 'Shimmer bow', w: w('bow'), d: h('bow'), long: bowDrop(o) });
+    if (o.bow) out.push({ kind: 'bow', name: BOWS[o.bow], w: w('bow'), d: h('bow'), long: bowDrop(o) });
     chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch}`, w: o.size, d: o.size, long, up: reach.up }));
     if (o.year) out.push({ kind: 'bead', ch: { year: o.year }, name: `Year ${o.year}`, w: o.size, d: o.size, long, up: reach.up });
-    if (o.truck) { const n = endCharm(o); out.push({ kind: n, name: n === 'truck' ? 'Safari truck' : 'Guitar', w: w(n), d: h(n), long: n === 'truck' ? h(n) : DATA[n].top - DATA[n].box[1] }); }
+    if (o.charm) { const n = o.charm; out.push({ kind: n, name: CHARMS[n], w: w(n), d: h(n), long: n === 'truck' ? h(n) : DATA[n].top - DATA[n].box[1] }); }
     return out;
   }
 
@@ -625,6 +625,6 @@ const Beads = (() => {
   }
 
   const svgPath = (paths, k = 1) => paths.map((r) => 'M' + r.map((q) => `${(q.X / S * k).toFixed(2)} ${(-q.Y / S * k).toFixed(2)}`).join('L') + 'Z').join('');
-  return { MAX, STYLES, SHAPES, outline, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, bowPrint, endCharm, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
+  return { MAX, STYLES, SHAPES, outline, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, BOWS, CHARMS, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
 })();
 if (typeof module !== 'undefined') module.exports = Beads;

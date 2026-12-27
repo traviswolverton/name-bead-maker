@@ -236,7 +236,6 @@
 	"elefant_foot_compensation_layers": "1",
 	"elefant_foot_layers_density": "100%",
 	"emit_machine_limits_to_gcode": "1",
-	"enable_arc_fitting": "enabled",
 	"enable_belt_purge_tower": "0",
 	"enable_extra_bridge_layer": "disabled",
 	"enable_filament_dynamic_map": "0",
@@ -276,7 +275,6 @@
 		"0",
 		"0"
 	],
-	"ensure_vertical_shell_thickness": "ensure_all",
 	"exclude_object": "0",
 	"exclude_object_tolerance": "0.1",
 	"extra_brim_width": "0",
@@ -1140,7 +1138,6 @@
 	],
 	"ironing_flow": "10%",
 	"ironing_inset": "0.21",
-	"ironing_pattern": "rectilinear",
 	"ironing_spacing": "0.15",
 	"ironing_speed": "30",
 	"ironing_type": "no ironing",
@@ -1701,7 +1698,6 @@
 	"support_interface_top_layers": "2",
 	"support_ironing": "0",
 	"support_ironing_flow": "10%",
-	"support_ironing_pattern": "rectilinear",
 	"support_ironing_spacing": "0.15",
 	"support_line_width": "0.42",
 	"support_material_interface_fan_speed": [

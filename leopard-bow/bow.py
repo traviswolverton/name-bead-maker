@@ -27,6 +27,8 @@ COLOURS   = [("white body", "#FFFFFF"), ("dark outline and spots", "#000000"), (
 
 # OrcaSlicer invents its own filament colours unless a 3MF is a complete project in this format, so the file
 # names the format and carries stock settings (exported from OrcaSlicer 2.5.3: Bambu P1S, 0.4 mm nozzle, PLA Basic).
+# Four settings that Bambu Studio words differently are left out, so each program uses its own default without a warning:
+# enable_arc_fitting, ensure_vertical_shell_thickness, ironing_pattern and support_ironing_pattern.
 APP = "BambuStudio-01.09.00.00"
 HERE = pathlib.Path(__file__).parent
 SEED = 6                          # which leopard pattern
