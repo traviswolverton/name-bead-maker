@@ -1,0 +1,49 @@
+// node test.js [out.3mf] [NAME]   Checks that every character and part is a closed solid, then optionally writes a 3MF.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+globalThis.ClipperLib = require('./lib/clipper.js');
+globalThis.earcut = require('./lib/earcut.min.js');
+globalThis.fflate = require('./lib/fflate.js');
+vm.runInThisContext(read('data.js').replace('const DATA', 'var DATA'));
+const B = require('./engine.js');
+const opts = { size: 32, hole: 5, both: true, bow: true, truck: true, year: '2026-2027', spacers: true, spacer: 2, bead: '#111111', letter: '#d92b20', outline: '#f3dfae' };
+let bad = 0;
+const check = (label, m) => {
+  const e = new Map(); let vol = 0;
+  for (let i = 0; i < m.t.length; i += 3) {
+    const f = m.t.slice(i, i + 3), p = f.map((j) => m.v.slice(3 * j, 3 * j + 3)), [a, b, c] = p;
+    vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    for (let k = 0; k < 3; k++) { const key = f[k] + '_' + f[(k + 1) % 3]; e.set(key, (e.get(key) || 0) + 1); }
+  }
+  let open = 0;
+  for (const [k, n] of e) if (n !== 1 || !e.has(k.split('_').reverse().join('_'))) open++;
+  if (open || !(vol > 0) || m.v.some(Number.isNaN)) { bad++; console.log('BAD', label, 'open edges', open, 'volume', vol); }
+  return vol;
+};
+for (const size of [26, 32, 40]) for (const both of [true, false]) {
+  const vols = [];
+  for (const it of B.plate([...B.letters, B.HEART, B.PAW], { ...opts, size, both })) { const v = it.parts.reduce((s, [n, , m]) => s + check(`${size} ${it.name} ${n}`, m), 0); if (it.kind === 'bead') vols.push(v); };
+  const spread = Math.max(...vols) - Math.min(...vols);
+  if (spread > 0.5) { bad++; console.log('BAD parts do not fill the bead exactly', size, spread); }
+}
+for (let n = 1; n <= 12; n++) for (let size = 26; size <= 40; size++) for (const extras of [true, false]) {
+  const { items, fits } = B.layout(Array(n).fill('W'), { ...opts, size, ...(extras ? {} : { truck: false, year: '' }) });
+  const off = items.filter((i) => i.x - i.w / 2 < 18 || i.x + i.w / 2 > 238 || i.y - i.d / 2 < 2 || i.y + i.d / 2 > 219);
+  if (fits && off.length) { bad++; console.log('BAD off the plate', n, size, extras, off[0].name); }
+  if (!fits && (!extras || size <= 34)) { bad++; console.log('BAD should fit', n, size, extras); }
+}
+for (const [a, b] of [['2026-2027', '2026-2027'], ['2026 – 27', '2026-27'], ['2030', '2030'], ['soon', '']]) if (B.parseYear(a) !== b) { bad++; console.log('BAD year', a, B.parseYear(a)); }
+// The wall of a bead must be round: no triangle edge may cut across the curve.
+for (const size of [26, 40]) for (const hole of [3, 7]) {
+  const it = B.plate(['A'], { ...opts, size, hole, bow: false, truck: false, year: '' })[0], m = it.parts[0][2], R = size / 2; let dent = 0;
+  check(`wall ${size} ${hole}`, m);
+  for (let i = 0; i < m.t.length; i += 3) for (let k = 0; k < 3; k++) {
+    const [a, b] = [m.t[i + k], m.t[i + (k + 1) % 3]].map((j) => m.v.slice(3 * j, 3 * j + 3));
+    if (Math.abs(Math.hypot(a[0], a[1]) - R) < 1e-6 && Math.abs(Math.hypot(b[0], b[1]) - R) < 1e-6 && a[1] * b[1] > 0) dent = Math.max(dent, R - Math.hypot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+  }
+  if (dent > 0.03) { bad++; console.log('BAD dented wall', size, hole, dent); }
+}
+if (B.parse('Zoë ♥ 7').join('') !== 'ZOE♥7') { bad++; console.log('BAD parse', B.parse('Zoë ♥ 7')); }
+if (process.argv[2]) fs.writeFileSync(process.argv[2], B.threeMF(B.parse(process.argv[3] || 'SAFARI'), opts));
+console.log(bad ? `${bad} problems` : 'ok: every character makes closed solids that fit together and fit the plate');
+process.exitCode = bad ? 1 : 0;
