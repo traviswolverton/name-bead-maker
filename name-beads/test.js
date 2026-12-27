@@ -44,6 +44,19 @@ for (const size of [26, 40]) for (const hole of [3, 7]) {
   if (dent > 0.03) { bad++; console.log('BAD dented wall', size, hole, dent); }
 }
 if (B.parse('Zoë ♥ 7').join('') !== 'ZOE♥7') { bad++; console.log('BAD parse', B.parse('Zoë ♥ 7')); }
+const same = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log('BAD', label, JSON.stringify(got)); } };
+same('list', B.parseList(' Lion\r\nZebra, Giraffe;\n\n Mary Ann '), ['Lion', 'Zebra', 'Giraffe', 'Mary Ann']);
+same('table heading', B.parseTable('No.,Last,First Name\r\n7,"Lion, Jr",Leo\r\n8,Zebra,"Zo ""Z"""\r\n'), ['Leo', 'Zo "Z"']);
+same('table no heading', B.parseTable('7;Leo\n8;Zoe\n'), ['Leo', 'Zoe']);
+same('table one column', B.parseTable('Leo\nZoe'), ['Leo', 'Zoe']);
+same('table one row', B.parseTable('Leo,Zoe'), ['Leo', 'Zoe']);
+same('table empty', B.parseTable('\n'), []);
+{
+  const t = B.team(['Leo', 'LEO', 'Leo 2', '???', "O'Zoë", 'Hippopotamuses'], opts);
+  same('team files', t.map((x) => x.file), ['leo_beads.3mf', 'leo_2_beads.3mf', 'leo2_beads.3mf', '', 'ozoe_beads.3mf', 'hippopotamus_beads.3mf']);
+  same('team notes', t.map((x) => x.notes.length), [0, 0, 0, 1, 1, 1]);
+  same('team too big', B.team(['Hippopotamus'], { ...opts, size: 40 })[0].ok, false);
+}
 if (process.argv[2]) fs.writeFileSync(process.argv[2], B.threeMF(B.parse(process.argv[3] || 'SAFARI'), opts));
 console.log(bad ? `${bad} problems` : 'ok: every character makes closed solids that fit together and fit the plate');
 process.exitCode = bad ? 1 : 0;

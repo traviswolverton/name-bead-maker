@@ -9,7 +9,8 @@ safari truck and year circle. It makes a three-color 3MF (a 3D printer model fil
 
 1. Press **Code**, then **Download ZIP**, and unzip it on a computer.
 2. Open `name-beads/index.html` in a browser. Nothing needs installing.
-3. Type a name, choose colors and size, and press **Download 3MF**.
+3. Type a name, choose colors and size, and press **Download 3MF**. For a team, press **Team list** and paste or upload the names;
+   you get a ZIP with one 3MF per name.
 4. Open the file in OrcaSlicer or Bambu Studio. Choose your own printer if it is not a Bambu P1S.
 
 The files open and slice in OrcaSlicer 2.5.3. Nothing has been printed yet.

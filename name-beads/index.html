@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Name bead maker</title>
-<meta name="claude:search" content="A generator for 3D-printable name keychains. Type a name and it draws round letter beads in torn, slanted red brush lettering under a leopard-print bow, with an optional safari truck and school-year circle, hanging in front of a safari sunset. Pick colors, bead size, cord hole and spacers, then download a colored 3MF ready to slice. Also called an alphabet bead, letter bead or bag tag maker.">
+<meta name="claude:search" content="A generator for 3D-printable name keychains. Type a name and it draws round letter beads in torn, slanted red brush lettering under a leopard-print bow, with an optional safari truck and school-year circle, hanging in front of a safari sunset. Pick colors, bead size, cord hole and spacers, then download a colored 3MF ready to slice, or upload a team list and get one file per name in a ZIP. Also called an alphabet bead, letter bead or bag tag maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#fbeccb;--dim:#cdb994;--red:#d92b20;--black:#120d0b;--line:#5a4433}
@@ -31,6 +31,10 @@ input[type=color]{width:100%;height:46px;padding:3px;border:1px solid var(--line
 .slide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.slide input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--red)}
 .check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:400}.check input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--red)}
 #year{width:130px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#000;color:var(--ink);font:600 16px "Barlow",sans-serif}
+#team{width:100%;height:150px;padding:10px 14px;border:2px solid var(--red);border-radius:8px;background:#000;color:var(--ink);font:600 18px/1.4 "Barlow",sans-serif;resize:vertical}
+#modes button{flex:1}.over #team{border-color:#ffb43c}
+#roster{max-height:220px;overflow-y:auto;padding:4px;margin:-4px}#roster button{max-width:100%;overflow-wrap:anywhere}#roster .flag{border-style:dashed;border-color:#ffb43c}
+#notes{margin:0;padding-inline-start:20px;overflow-wrap:anywhere}#notes:empty{display:none}[hidden]{display:none!important}
 p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-height:1.5em}
 @media(min-width:680px){main{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}#stage{position:sticky;top:0;height:100vh;max-height:none}form{padding:28px}}
 </style>
@@ -41,12 +45,21 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-heig
 <div id="stage"><svg id="art" role="img" aria-label="Preview of the keychain" preserveAspectRatio="xMidYMid slice"></svg></div>
 <form id="form">
   <h1>Name bead maker</h1>
-  <div class="name">
+  <div class="row" id="modes" role="group" aria-label="What to make"><button type="button" id="one">One name</button><button type="button" id="many">Team list</button><input type="hidden" id="mode" value="one"></div>
+  <div class="name" id="onebox">
     <label for="name">Name</label>
     <input id="name" value="SAFARI" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="row"><button type="button" id="addheart">Add heart</button><button type="button" id="addpaw">Add paw</button></div>
-    <p class="note" id="hint"></p>
   </div>
+  <div class="name" id="teambox" hidden>
+    <label for="team">Names, one per line</label>
+    <textarea id="team" autocomplete="off" spellcheck="false" aria-describedby="teamhelp"></textarea>
+    <div class="row"><button type="button" id="upload">Upload a list</button><input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" aria-label="List of names" hidden></div>
+    <p class="note" id="teamhelp">Use a .csv or .txt file, or paste the names. From Excel or Google Sheets, save the sheet as CSV first. The list stays in this browser.</p>
+    <div class="row" id="roster" role="group" aria-label="Choose a name to preview"></div>
+    <ul class="note" id="notes"></ul>
+  </div>
+  <p class="note" id="hint"></p>
   <div class="name">
     <button id="save" type="submit">Download 3MF</button>
     <p id="status" role="status"></p>
@@ -79,9 +92,9 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-heig
 <script src="engine.js"></script>
 <script>
 {
-const $ = (id) => document.getElementById(id), MAX = 12, KEY = 'name-beads';
+const $ = (id) => document.getElementById(id), MAX = Beads.MAX, KEY = 'name-beads';
 const THEMES = [['Shirt', '#111111', '#d92b20', '#f3dfae'], ['Sunset', '#d92b20', '#ffc23d', '#111111'], ['Teal', '#ffffff', '#00a5a2', '#111111'], ['Pink', '#ffffff', '#e0218a', '#111111'], ['Navy', '#f4efe2', '#1f3f7a', '#8fc4c0']];
-const checks = ['both', 'bow', 'truck', 'addyear', 'spacers'], fields = ['name', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
+const checks = ['both', 'bow', 'truck', 'addyear', 'spacers'], fields = ['name', 'team', 'mode', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
 const get = () => Object.fromEntries(fields.map((f) => [f, checks.includes(f) ? $(f).checked : $(f).value]));
 const put = (v) => { for (const f of fields) if (v && f in v) checks.includes(f) ? $(f).checked = !!v[f] : $(f).value = v[f]; };
 const opts = () => ({ ...get(), size: +$('size').value, hole: +$('hole').value, year: $('addyear').checked ? Beads.parseYear($('year').value) : '', spacer: 2 });
@@ -102,14 +115,32 @@ function scene(w, h) {
 }
 
 const path = (p, fill) => `<path d="${Beads.svgPath(p)}" fill="${fill}" fill-rule="evenodd"/>`;
+let started = false;                                       // nothing is remembered until the last visit's settings are back
+let shown = 0, busy = false;                              // which team name is in the preview; whether a file is being built
+// The buttons that pick a team name to preview, and what to know about each name.
+function roster(list) {
+  const box = $('roster');
+  if (box.children.length !== list.length || list.some((t, i) => box.children[i].textContent !== t.name)) {
+    box.replaceChildren(...list.map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = t.name; return b; }));
+  }
+  list.forEach((t, i) => { box.children[i].setAttribute('aria-pressed', i === shown); box.children[i].classList.toggle('flag', t.notes.length > 0); });
+  $('notes').replaceChildren(...list.flatMap((t) => t.notes.map((n) => { const li = document.createElement('li'); li.textContent = `${t.name} ${n}.`; return li; })));
+}
 function draw() {
-  const o = opts(), typed = Beads.parse(o.name), chars = typed.slice(0, MAX), sp = Math.round(o.size * 0.22), sr = Math.max(o.size * 0.235, o.hole / 2 + 2);
+  const o = opts(), many = o.mode === 'many', list = many ? Beads.team(Beads.parseList(o.team), o) : [], made = list.filter((t) => t.ok).length;
+  shown = Math.max(0, Math.min(shown, list.length - 1));
+  $('one').setAttribute('aria-pressed', !many); $('many').setAttribute('aria-pressed', many);
+  $('onebox').hidden = many; $('teambox').hidden = !many;
+  if (many) roster(list);
+  const typed = Beads.parse(many ? list[shown]?.name ?? '' : o.name), chars = typed.slice(0, MAX), sp = Math.round(o.size * 0.22), sr = Math.max(o.size * 0.235, o.hole / 2 + 2);
   $('sizeout').textContent = `${o.size} mm`; $('holeout').textContent = `${o.hole} mm`;
   THEMES.forEach(([, a, b, c], i) => $('theme' + i).setAttribute('aria-pressed', a === o.bead && b === o.letter && c === o.outline));
   const len = Beads.lengthOf(chars, o), fits = Beads.layout(chars, o).fits, badYear = $('addyear').checked && !o.year;
   const links = Beads.chain(chars, o), beads = links.filter((l) => l.kind === 'bead').length;
-  $('hint').textContent = !chars.length ? 'Type at least one letter or number.' : badYear ? 'Type the year as 2027 or 2026-2027.' : !fits ? 'That is too much for one plate. Make the beads smaller.' : (typed.length > MAX ? `Only the first ${MAX} fit on one plate. ` : '') + `${beads} ${beads === 1 ? 'bead' : 'beads'}, about ${(len / 25.4).toFixed(1)} inches long before the clip.`;
-  $('save').disabled = !chars.length || !ready || !fits || badYear;
+  const one = !chars.length ? 'Type at least one letter or number.' : badYear ? 'Type the year as 2027 or 2026-2027.' : !fits ? 'That is too much for one plate. Make the beads smaller.' : (typed.length > MAX ? `Only the first ${MAX} fit on one plate. ` : '') + `${beads} ${beads === 1 ? 'bead' : 'beads'}, about ${(len / 25.4).toFixed(1)} inches long before the clip.`;
+  $('hint').textContent = !many ? one : !list.length ? 'Add at least one name.' : badYear ? one : `${list.length} ${list.length === 1 ? 'name' : 'names'}, ${made} ${made === 1 ? 'file' : 'files'}. Each file is one keychain on its own plate.`;
+  $('save').textContent = many ? `Download ${made || ''} ${made === 1 ? 'file' : 'files'} (ZIP)`.replace('  ', ' ') : 'Download 3MF';
+  $('save').disabled = busy || !ready || badYear || (many ? !made : !chars.length || !fits);
   // The chain, top down from y = 0.
   let y = 0, s = '';
   const shape = (n, x, at) => { const f = Beads.charmPaths(n); s += `<g transform="translate(${x + 1.6} ${at + 2.4})">${path(f.body, '#0004')}</g><g transform="translate(${x} ${at})">${path(f.ground, o.outline)}${path(f.dark, o.bead)}${path(f.light, o.letter)}</g>`; };
@@ -126,7 +157,7 @@ function draw() {
     <path d="M-5 -8C-10 -16 -8 -29 0 -29S10 -16 5 -8Q0 -3 -5 -8z" fill="none" stroke="#17110f" stroke-width="3.2"/><path d="M-6.6 -14C-8.4 -20 -6 -26 -1 -26.8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/><rect x="-4" y="-9" width="8" height="8" rx="2.5" fill="#241a16"/>`;
   $('art').setAttribute('viewBox', `0 0 ${w} ${h}`);
   $('art').innerHTML = scene(w, h) + `<g transform="translate(${w / 2} ${top})">${cord}${s}</g>`;
-  try { localStorage.setItem(KEY, JSON.stringify(get())); } catch {}
+  if (started) try { localStorage.setItem(KEY, JSON.stringify(get())); } catch {}
 }
 
 const say = (t) => { $('status').textContent = t; };
@@ -134,20 +165,52 @@ let save = null, ready = false;
 
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const o = opts(), chars = Beads.parse(o.name).slice(0, MAX);
-  if (!chars.length || !save) return;
-  $('save').disabled = true; say('Building the file…');
-  await new Promise((r) => setTimeout(r, 30));
+  const o = opts(), many = o.mode === 'many', chars = Beads.parse(o.name).slice(0, MAX), list = many ? Beads.team(Beads.parseList(o.team), o).filter((t) => t.ok) : [];
+  if (busy || !save || !(many ? list.length : chars.length)) return;
+  busy = true; $('save').disabled = true;
+  const pause = () => new Promise((r) => setTimeout(r, 30));
   try {
-    const data = Beads.threeMF(chars, o), word = chars.filter((c) => /[A-Z0-9]/.test(c)).join('').toLowerCase() || 'name';
-    await save({ filename: `${word}_beads.3mf`, data });
-    say(`Saved ${word}_beads.3mf`);
+    let filename, data;
+    if (many) {
+      const files = {};
+      for (const [i, t] of list.entries()) { say(`Building ${i + 1} of ${list.length}: ${t.name}`); await pause(); files[t.file] = Beads.threeMF(t.chars, o); }
+      filename = 'team_beads.zip'; data = fflate.zipSync(files, { level: 0 });   // the 3MFs are already compressed
+    } else {
+      say('Building the file…'); await pause();
+      filename = `${Beads.fileName(chars)}_beads.3mf`; data = Beads.threeMF(chars, o);
+    }
+    say(`Saving ${filename}…`);
+    await save({ filename, data });
+    say(many ? `Saved ${filename}. Unzip it, then open each 3MF in your slicer.` : `Saved ${filename}`);
   } catch (err) {
     say({ declined: 'Download cancelled.', rate_limited: 'Wait a moment, then try again.', host_unavailable: 'This app cannot save files. Open this page in a browser instead.' }[err?.code] || 'The file could not be saved. Try opening this page in a browser.');
   }
-  $('save').disabled = false;
+  busy = false; draw();
 });
-$('form').addEventListener('input', () => { if (ready) say(''); draw(); });
+// Reads an uploaded or dropped list into the box, where it can be checked and edited.
+async function load(file) {
+  if (!file) return;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer()), wide = bytes[0] === 0xff && bytes[1] === 0xfe;
+    if (bytes.length > 1e6 || (!wide && bytes.includes(0))) { say('That is not a text list. In Excel or Google Sheets, save it as CSV, then upload that.'); return; }
+    let text;
+    try { text = new TextDecoder(wide ? 'utf-16le' : 'utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('windows-1252').decode(bytes); }   // older Excel files
+    const names = (/\.txt$/i.test(file.name) ? Beads.parseList(text) : Beads.parseTable(text)).map((n) => n.replace(/[\r\n,;\t]+/g, ' ').trim()).filter(Boolean);
+    if (!names.length) { say('No names found in that file.'); return; }
+    $('team').value = names.join('\n'); shown = 0;
+    say(`Read ${names.length} ${names.length === 1 ? 'name' : 'names'} from ${file.name}. Check the list.`); draw();
+  } catch { say('That file could not be read.'); }
+}
+$('upload').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async (e) => { await load(e.target.files[0]); e.target.value = ''; });
+for (const t of ['dragover', 'dragleave', 'drop']) $('teambox').addEventListener(t, (e) => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault(); $('teambox').classList.toggle('over', t === 'dragover');
+  if (t === 'drop') load(e.dataTransfer.files[0]);
+});
+for (const id of ['one', 'many']) $(id).addEventListener('click', () => { $('mode').value = id; if (!busy) say(''); draw(); });
+$('roster').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { shown = +b.dataset.i; draw(); } });
+$('form').addEventListener('input', (e) => { if (e.target.id === 'file') return; if (ready && !busy) say(''); draw(); });
 $('themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { [$('bead').value, $('letter').value, $('outline').value] = THEMES[b.dataset.i].slice(1); draw(); } });
 for (const [id, c] of [['addheart', Beads.HEART], ['addpaw', Beads.PAW]]) $(id).addEventListener('click', () => { $('name').value += c; draw(); });
 $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
@@ -161,7 +224,7 @@ $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preven
   ready = true; draw();
 })();
 window.claude?.hot?.snapshot(() => get());
-const start = (d) => { if (d?.name !== undefined) put(d); else { try { put(JSON.parse(localStorage.getItem(KEY))); } catch {} } draw(); };
+const start = (d) => { if (d?.name !== undefined) put(d); else { try { put(JSON.parse(localStorage.getItem(KEY))); } catch {} } started = true; draw(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 const watch = new ResizeObserver(draw); watch.observe($('stage'));
 }

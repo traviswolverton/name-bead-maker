@@ -393,7 +393,58 @@ const Beads = (() => {
     return fflate.zipSync(Object.fromEntries(Object.entries(files).map(([k, s]) => [k, fflate.strToU8(s)])));
   }
 
+  // ---- team lists ---------------------------------------------------------
+  const MAX = 12;                                         // letters on one plate
+  // Typed or pasted names: one per line, or separated by commas, semicolons or tabs.
+  const parseList = (text) => text.split(/[\r\n,;\t]+/).map((s) => s.trim()).filter(Boolean);
+
+  // The names in a CSV or tab-separated file: the column whose heading says so, else the first one that is mostly words.
+  function parseTable(text) {
+    const first = text.split(/[\r\n]/).find((l) => l.trim()) || '', count = (d) => first.split(d).length;
+    const sep = ['\t', ';', ','].reduce((a, b) => count(b) > count(a) ? b : a), rows = [[]];
+    let cell = '', quoted = false;
+    const end = () => { rows.at(-1).push(cell.trim()); cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += c; i++; } else quoted = false; }
+      else if (c === '"' && !cell.trim()) { cell = ''; quoted = true; }
+      else if (c === sep) end();
+      else if (c === '\n' || c === '\r') { end(); rows.push([]); }
+      else cell += c;
+    }
+    end();
+    const full = rows.filter((r) => r.some(Boolean));
+    if (full.length < 2) return (full[0] || []).filter(Boolean);
+    const head = full[0].map((h) => h.toLowerCase().replace(/[^a-z]+/g, ' ').trim());
+    for (const want of ['name on bead', 'nickname', 'preferred name', 'first name', 'firstname', 'first', 'name', 'names', 'full name', 'player', 'player name', 'student', 'student name', 'team', 'team name']) {
+      const k = head.indexOf(want);
+      if (k >= 0) return full.slice(1).map((r) => r[k]).filter(Boolean);
+    }
+    const words = (k) => full.filter((r) => /\p{L}/u.test(r[k] || '')).length * 2 > full.length;
+    const k = Math.max(0, full[0].findIndex((_, i) => words(i)));
+    return full.map((r) => r[k]).filter(Boolean);
+  }
+
+  const fileName = (chars) => chars.filter((c) => /[A-Z0-9]/.test(c)).join('').toLowerCase() || 'name';
+  // One entry per name: its beads, its own file name, whether it can be made, and anything the maker should know.
+  function team(names, o) {
+    const used = new Set();
+    return names.map((name) => {
+      const typed = parse(name), chars = typed.slice(0, MAX), wanted = Array.from(name.normalize('NFD').replace(/[\u0300-\u036f\ufe0f\s]/g, '').toUpperCase()).length;
+      const ok = chars.length > 0 && layout(chars, o).fits, notes = [];
+      if (!chars.length) notes.push('has no letters that can be made, so it is left out');
+      else if (!ok) notes.push('is too much for one plate, so it is left out. Make the beads smaller');
+      else {
+        if (typed.length < wanted) notes.push(`has characters that cannot be made, so it reads ${chars.join('')}`);
+        if (typed.length > MAX) notes.push(`is too long, so only the first ${MAX} beads are made`);
+      }
+      let file = '';
+      if (ok) { const base = fileName(chars); let n = 1; do file = `${base}${n > 1 ? '_' + n : ''}_beads.3mf`; while (used.has(file) && ++n); used.add(file); }
+      return { name, chars, ok, notes, file };
+    });
+  }
+
   const svgPath = (paths, k = 1) => paths.map((r) => 'M' + r.map((q) => `${(q.X / S * k).toFixed(2)} ${(-q.Y / S * k).toFixed(2)}`).join('L') + 'Z').join('');
-  return { parse, parseYear, face, glyph, charmPaths, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
+  return { MAX, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
 })();
 if (typeof module !== 'undefined') module.exports = Beads;
