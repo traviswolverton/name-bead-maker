@@ -315,10 +315,19 @@ const Beads = (() => {
     return [['base', 3, base], ['dark print', 1, extrude(f.dark, z, THICK)], ['bright print', 2, extrude(f.light, z, THICK)]];
   }
 
+  // How far below the top of the bow the next piece rests, up between the tails: a flat spacer or a round bead.
+  function bowDrop(o) {
+    const r = o.spacers ? Math.max(o.size * 0.235, o.hole / 2 + 2) : o.size / 2, box = DATA.bow.box;
+    const strip = clip(CT.ctIntersection, charmPaths('bow').body, [toInt([[-r, -99], [r, -99], [r, 0], [-r, 0]])]);
+    let low = 0;
+    for (const p of strip) for (const q of p) low = Math.max(low, -q.Y / S - (o.spacers ? 0 : r - Math.sqrt(Math.max(0, r * r - (q.X / S) ** 2))));
+    return box[3] + low;
+  }
+
   // Everything on the chain from the top down, after the clip: bow, letters, year, truck.
   function chain(chars, o) {
     const out = [], h = (n) => DATA[n].box[3] - DATA[n].box[1], w = (n) => DATA[n].box[2] - DATA[n].box[0];
-    if (o.bow) out.push({ kind: 'bow', name: 'Leopard bow', w: w('bow'), d: h('bow'), long: 36 });
+    if (o.bow) out.push({ kind: 'bow', name: 'Leopard bow', w: w('bow'), d: h('bow'), long: bowDrop(o) });
     chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch}`, w: o.size, d: o.size, long: o.size }));
     if (o.year) out.push({ kind: 'bead', ch: { year: o.year }, name: `Year ${o.year}`, w: o.size, d: o.size, long: o.size });
     if (o.truck) out.push({ kind: 'truck', name: 'Safari truck', w: w('truck'), d: h('truck'), long: h('truck') });

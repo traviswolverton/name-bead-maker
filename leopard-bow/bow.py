@@ -16,7 +16,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 # ---- sizes (mm) --------------------------------------------------------
-WIDTH     = 45.0   # overall width
+WIDTH     = 36.0   # overall width
 THICK     = 12.0   # front to back
 OUTLINE   = 0.8    # dark line width (two passes of a 0.4 mm nozzle)
 RIM       = 0.45   # white edge left outside the dark line
@@ -31,12 +31,12 @@ APP = "BambuStudio-01.09.00.00"
 HERE = pathlib.Path(__file__).parent
 SEED = 6                          # which leopard pattern
 
-# ---- artwork: right half of the bow, x and y from the middle of the knot, y up, for a 45 mm wide bow ----
-LOOP = [(1.5, 2.4), (5.5, 5.4), (10.5, 9.8), (15.8, 11.9), (20.2, 9.8), (21.8, 4.6), (20.8, -1.2), (17.2, -5.2), (12.2, -5.6), (6.5, -3.8), (1.5, -2.4)]
-TAIL_OUT = [(1.5, -1), (6.2, -6.2), (10.2, -11.8), (14.6, -15.6), (20, -17.2)]     # a ribbon that curls outwards
-TAIL_IN  = [(15.6, -24.2), (9.2, -21.4), (4.8, -15.6), (2.2, -9), (0, -3.6)]       # and ends in one slanted cut
-KNOT = [(3.5, 4.4), (4.5, 0), (3.5, -4.4), (0, -4.9), (-3.5, -4.4), (-4.5, 0), (-3.5, 4.4), (0, 4.9)]
-FOLDS = [[(4.6, 1.5, 0.6), (8, 3.3, 0.45), (11.6, 4.4, 0.22)], [(4.6, -1, 0.6), (8, -1.4, 0.45), (11, -1.2, 0.22)]]   # x, y, half width
+# ---- artwork: right half of the bow, x and y from the middle of the knot, y up, for a 36 mm wide bow ----
+LOOP = [(1.2, 2.2), (4.6, 5.2), (8.8, 8.9), (13, 10.1), (16.4, 8.2), (17.6, 4), (16.7, -0.9), (13.6, -4.4), (9.6, -4.9), (5.2, -3.5), (1.2, -2.2)]
+TAIL_OUT = [(1.2, -1), (5.2, -5), (8, -8.6), (10.8, -11), (14, -12.2)]        # a ribbon that curls outwards
+TAIL_IN  = [(10.4, -17.4), (6.2, -15.2), (3.2, -11.4), (1.4, -7.2), (0, -3.4)]   # and ends in one slanted cut
+KNOT = [(3.1, 3.9), (4, 0), (3.1, -3.9), (0, -4.3), (-3.1, -3.9), (-4, 0), (-3.1, 3.9), (0, 4.3)]
+FOLDS = [[(4, 1.3, 0.55), (6.6, 2.7, 0.42), (9.2, 3.5, 0.22)], [(4, -0.9, 0.55), (6.6, -1.2, 0.42), (8.8, -1, 0.22)]]   # x, y, half width
 
 
 def spline(pts, closed=False, n=14):

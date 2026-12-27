@@ -146,7 +146,7 @@ function draw() {
   const shape = (n, x, at) => { const f = Beads.charmPaths(n); s += `<g transform="translate(${x + 1.6} ${at + 2.4})">${path(f.body, '#0004')}</g><g transform="translate(${x} ${at})">${path(f.ground, o.outline)}${path(f.dark, o.bead)}${path(f.light, o.letter)}</g>`; };
   links.forEach((l, i) => {
     if (o.spacers && i) { s += `<rect x="${-sr}" y="${y}" width="${2 * sr}" height="${sp}" rx="1.6" fill="${o.letter}"/><rect x="${-sr}" y="${y + sp * 0.62}" width="${2 * sr}" height="${sp * 0.38}" rx="1.6" fill="#0003"/>`; y += sp; }
-    if (l.kind === 'bow') { shape('bow', 0, 16); y += 37; return; }
+    if (l.kind === 'bow') { shape('bow', 0, 2.4 + DATA.bow.box[3]); y += 2.4 + l.long; return; }
     if (l.kind === 'truck') { shape('truck', 1.5, y + DATA.truck.box[3]); y += l.long; return; }
     const r = o.size / 2, f = Beads.face(l.ch, o.size);
     s += `<g transform="translate(0 ${y + r})"><circle r="${r}" cx="1.6" cy="2.4" fill="#0004"/><circle r="${r}" fill="${o.bead}"/><circle r="${r - 0.4}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".6"/>${path(f.outline, o.outline)}${path(f.letter, o.letter)}</g>`;

@@ -15,7 +15,7 @@
 | dark outline and spots | 2 | black |
 | bright spot centres | 3 | teal |
 
-- **Size:** 45 x 37.6 x 12 mm. A 5 mm cord hole runs top to bottom through the knot, for one strand of paracord.
+- **Size:** 36 x 28.6 x 12 mm. A 5 mm cord hole runs top to bottom through the knot, for one strand of paracord.
 - **Printing:** 0.4 mm nozzle, 0.2 mm layers, no supports. It lies face up. Only the top three layers change colour.
 - **Printer:** the file is a full project with stock Bambu P1S and PLA Basic settings (`p1s_pla_project.json`). If yours is a different printer or filament, choose it in the slicer before you slice.
 - **Colours:** click a filament's colour square in the slicer to change it.

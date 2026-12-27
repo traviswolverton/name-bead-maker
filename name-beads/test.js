@@ -57,6 +57,11 @@ same('table empty', B.parseTable('\n'), []);
   same('team notes', t.map((x) => x.notes.length), [0, 0, 0, 1, 1, 1]);
   same('team too big', B.team(['Hippopotamus'], { ...opts, size: 40 })[0].ok, false);
 }
+// The piece under the bow rests between or against its tails, never above the knot or far below them.
+for (const size of [26, 32, 40]) for (const spacers of [true, false]) {
+  const bow = B.chain(['A'], { ...opts, size, spacers })[0];
+  if (!(bow.long > bow.d / 2 && bow.long <= bow.d + 0.1)) { bad++; console.log('BAD bow length', size, spacers, bow.long, bow.d); }
+}
 if (process.argv[2]) fs.writeFileSync(process.argv[2], B.threeMF(B.parse(process.argv[3] || 'SAFARI'), opts));
 console.log(bad ? `${bad} problems` : 'ok: every character makes closed solids that fit together and fit the plate');
 process.exitCode = bad ? 1 : 0;
