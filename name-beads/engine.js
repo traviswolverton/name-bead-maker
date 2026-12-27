@@ -263,18 +263,56 @@ const Beads = (() => {
   }
   const parseYear = (t) => { const m = String(t).trim().replace(/[\u2013\u2014/ ]+/g, '-').match(/^(\d{1,4})(?:-+(\d{1,4}))?$/); return m ? m.slice(1).filter(Boolean).join('-') : ''; };
 
+  // ---- bead shapes --------------------------------------------------------
+  // Every shape is as wide as the bead size and has one unbroken stretch along the cord hole. mid is where the letter goes.
+  const SHAPES = [['round', 'Round'], ['star', 'Star'], ['heart', 'Heart'], ['hexagon', 'Hexagon'], ['square', 'Square'], ['flower', 'Flower']];
+  const outlines = new Map();
+  function outline(shape, size) {
+    const key = shape + size;
+    if (outlines.has(key)) return outlines.get(key);
+    const R = size / 2, turn = (n, r, from = Math.PI / 2) => Array.from({ length: n }, (_, i) => [r(i) * Math.cos(from + i * 2 * Math.PI / n), r(i) * Math.sin(from + i * 2 * Math.PI / n)]);
+    const soft = (p, r) => grow(grow(grow([toInt(p)], -r), 2 * r), -r);        // round the corners, inside and out
+    let p, mid = 0;
+    if (shape === 'star') p = soft(turn(10, (i) => i % 2 ? R * 0.76 : R * 1.3), size * 0.125);
+    else if (shape === 'heart') { p = soft(Array.from({ length: 120 }, (_, i) => { const t = i * Math.PI / 60; return [R * Math.sin(t) ** 3, R / 16 * (13.5 * Math.cos(t) - 4.2 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; }), size * 0.13); mid = size * -0.02; }
+    else if (shape === 'hexagon') p = soft(turn(6, () => R * 1.04, 0), size * 0.06);
+    else if (shape === 'square') p = soft([[-R, -R], [R, -R], [R, R], [-R, R]].map((q) => q.map((v) => v * 0.94)), size * 0.13);
+    else if (shape === 'flower') p = close(union([circle(R * 0.72), ...turn(6, () => R * 0.62).map(([x, y]) => circle(R * 0.38, 64).map((q) => ({ X: q.X + Math.round(x * S), Y: q.Y + Math.round(y * S) })))]), size * 0.08);
+    else p = [circle(R)];
+    if (shape !== 'round') {                                // as wide as asked, and centred
+      const b = Clipper.GetBounds(p), k = shape === 'square' ? 1 : size * S / (b.right - b.left), cy = (b.top + b.bottom) / 2;
+      p = tidy(p.map((r) => r.map((q) => ({ X: Math.round((q.X - (b.left + b.right) / 2) * k), Y: Math.round((q.Y - cy) * k) }))));
+      mid = (mid - cy / S) * k;
+    }
+    const out = { p, mid, far: (r) => {                      // how far up and down the shape reaches within r of the cord
+      const b = Clipper.GetBounds(clip(CT.ctIntersection, p, [toInt([[-r, -99], [r, -99], [r, 99], [-r, 99]])]));
+      return { up: b.bottom / S, down: -b.top / S };
+    } };
+    outlines.set(key, out);
+    return out;
+  }
+
   // The three flat colour areas of a bead face. ch is one character, or {year: '2026-2027'}.
-  function face(ch, size, font) {
+  function face(ch, size, font, shape = 'round') {
     const g = ch.year ? yearGlyph(ch.year, font) : glyph(ch, font), rim = ch.year ? 0.65 : Math.max(0.8, size * 0.027), room = size / 2 - CHAMFER - rim - 1;
     let far = 0, tall = 0;
     for (const r of g) for (const q of r) { far = Math.max(far, Math.hypot(q.X, q.Y)); tall = Math.max(tall, Math.abs(q.Y)); }
     if (font && font !== 'safari') tall = Math.max(tall, 46 * S);   // a short dash must not be blown up to the size of a letter
-    const k = Math.min(room / far, room * 0.86 / tall);
-    const scaled = g.map((r) => r.map((q) => ({ X: Math.round(q.X * k * S), Y: Math.round(q.Y * k * S) })));
+    let k = Math.min(room / far, room * 0.86 / tall), y0 = 0, edge = [circle(size / 2 - CHAMFER)];
+    if (shape !== 'round') {                                // as big as fits inside the shape, found by halving
+      const { p, mid } = outline(shape, size), inside = grow(p, -(rim + 1));
+      let lo = 0, hi = Math.min(size * 0.47 / far, size * 0.4 / tall);
+      for (let i = 0; i < 9; i++) {
+        const t = (lo + hi) / 2, out = minus(g.map((r) => r.map((q) => ({ X: Math.round(q.X * t * S), Y: Math.round(q.Y * t * S + mid * S) }))), inside);
+        if (out.length) hi = t; else lo = t;
+      }
+      k = lo; y0 = mid * S; edge = p;
+    }
+    const scaled = g.map((r) => r.map((q) => ({ X: Math.round(q.X * k * S), Y: Math.round(q.Y * k * S + y0) })));
     const whole = tidy(open(scaled, NOZZLE)), both = tidy(close(grow(whole, rim), 0.6));
-    const r = 5 * k * S, lit = (g.bulbs || []).map(([x, y]) => circle(r, 24).map((q) => ({ X: Math.round(q.X + x * k * S * S), Y: Math.round(q.Y + y * k * S * S) })));
+    const r = 5 * k * S, lit = (g.bulbs || []).map(([x, y]) => circle(r, 24).map((q) => ({ X: Math.round(q.X + x * k * S * S), Y: Math.round(q.Y + y * k * S * S + y0) })));
     const letter = lit.length && r > 0.6 ? minus(whole, lit) : whole;   // bulbs take the outline colour
-    return { letter, outline: minus(both, letter), ground: minus([circle(size / 2 - CHAMFER)], both) };
+    return { letter, outline: minus(both, letter), ground: minus(edge, both), edge };
   }
 
   // ---- solids -------------------------------------------------------------
@@ -361,6 +399,47 @@ const Beads = (() => {
     return m;
   }
 
+  // The same for any other outline: straight walls and a round hole along y. Everything is cut into strips at the same x
+  // positions, those of the hole's curve and of the outline's own points, so all the edges meet.
+  function block(shape, size, hole) {
+    const h = THICK - 2 * INLAY, r = hole / 2, zc = h / 2, K = 24, m = empty(), ids = new Map();
+    const hx = Array.from({ length: K + 1 }, (_, j) => j === 0 ? r : j === K ? -r : r * Math.cos(j * Math.PI / K));
+    const ring = outline(shape, size).p[0].map((q) => [q.X / S, q.Y / S]);
+    for (const q of ring) { const near = hx.find((x) => Math.abs(x - q[0]) < 0.03); if (near !== undefined) q[0] = near; }
+    let pts = ring.filter((q, i) => { const n = ring[(i + 1) % ring.length]; return q[0] !== n[0] || Math.abs(q[0]) > r; });
+    const cuts = [...new Set([...hx, ...pts.map((q) => q[0]).filter((x) => Math.abs(x) < r)])].sort((a, b) => a - b);
+    pts = pts.flatMap((a, i) => {                           // add a point wherever the outline crosses a cut
+      const b = pts[(i + 1) % pts.length], on = cuts.filter((x) => x > Math.min(a[0], b[0]) && x < Math.max(a[0], b[0]));
+      if (a[0] > b[0]) on.reverse();
+      return [a, ...on.map((x) => [x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])])];
+    });
+    const at = ([x, y], z) => { const key = `${x.toFixed(6)} ${y.toFixed(6)} ${z.toFixed(6)}`; if (!ids.has(key)) ids.set(key, m.v.push(x, y, z) / 3 - 1); return ids.get(key); };
+    const poly = (...q) => { const p = q.filter((v, i) => v !== q[(i + 1) % q.length]); for (let i = 1; i < p.length - 1; i++) m.t.push(p[0], p[i], p[i + 1]); };
+    const gap = (x) => Math.abs(x) >= r ? 0 : Math.sqrt(r * r - x * x), touches = (q) => Math.abs(q[0]) <= r;
+    const flat = pts.flat(), tri = triangles(flat, []);
+    for (let i = 0; i < tri.length; i += 3) {
+      let [a, b, c] = [pts[tri[i]], pts[tri[i + 1]], pts[tri[i + 2]]];
+      if ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]) < 0) [b, c] = [c, b];
+      poly(at(a, 0), at(c, 0), at(b, 0)); poly(at(a, h), at(b, h), at(c, h));
+    }
+    const strips = new Map();
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      if (touches(a) && touches(b)) {                       // wall above and below the mouth of the hole
+        const s = gap(a[0]), t = gap(b[0]), key = cuts.indexOf(Math.min(a[0], b[0]));
+        poly(at(a, 0), at(b, 0), at(b, zc - t), at(a, zc - s)); poly(at(a, zc + s), at(b, zc + t), at(b, h), at(a, h));
+        strips.set(key, [...(strips.get(key) || []), a[0] < b[0] ? [a, b] : [b, a]]);
+      } else if (touches(b)) poly(at(a, 0), at(b, 0), at(b, zc), at(b, h), at(a, h));       // wall beside the mouth meets its corner
+      else if (touches(a)) poly(at(b, h), at(a, h), at(a, zc), at(a, 0), at(b, 0));
+      else poly(at(a, 0), at(b, 0), at(b, h), at(a, h));
+    });
+    for (const pair of strips.values()) {                   // tunnel floor and roof
+      const [[a, b], [c, d]] = pair[0][0][1] + pair[0][1][1] < pair[1][0][1] + pair[1][1][1] ? pair : pair.reverse(), s = gap(a[0]), t = gap(b[0]);
+      poly(at(a, zc - s), at(b, zc - t), at(d, zc - t), at(c, zc - s)); poly(at(c, zc + s), at(d, zc + t), at(b, zc + t), at(a, zc + s));
+    }
+    return m;
+  }
+
   function spacer(size, hole) {                             // a ring that prints standing on its hole
     const N = 72, R = Math.max(size * 0.235, hole / 2 + 2), r = hole / 2 + 0.1, h = Math.round(size * 0.22), k = 1, m = empty();
     const prof = [[r, 0], [R - k, 0], [R, k], [R, h - k], [R - k, h], [r, h]], n = prof.length;
@@ -374,14 +453,13 @@ const Beads = (() => {
 
   // Filament numbers: 1 bead, 2 letter, 3 outline.
   function bead(ch, o) {
-    const f = face(ch, o.size, o.font), top = THICK - INLAY, parts = [empty(), empty(), empty()];
-    const solid = [circle(o.size / 2 - CHAMFER)];
-    add(parts[0], disc(o.size, o.hole), 0, 0, INLAY);
+    const f = face(ch, o.size, o.font, o.shape), top = THICK - INLAY, parts = [empty(), empty(), empty()];
+    add(parts[0], (o.shape || 'round') === 'round' ? disc(o.size, o.hole) : block(o.shape, o.size, o.hole), 0, 0, INLAY);
     [f.ground, f.letter, f.outline].forEach((p, i) => {
       add(parts[i], extrude(p, top, THICK));
       if (o.both) add(parts[i], extrude(p, 0, INLAY, true));
     });
-    if (!o.both) add(parts[0], extrude(solid, 0, INLAY));
+    if (!o.both) add(parts[0], extrude(f.edge, 0, INLAY, true));
     return [['bead', 1, parts[0]], ['letter', 2, parts[1]], ['outline', 3, parts[2]]];
   }
 
@@ -401,7 +479,7 @@ const Beads = (() => {
   function charm(kind, o) {
     const f = charmPaths(kind === 'bow' ? bowPrint(o) : kind), base = { v: [...DATA[kind].v], t: [...DATA[kind].t] }, z = THICK - INLAY;
     add(base, extrude(f.ground, z, THICK));
-    add(base, extrude(f.low, THICK, THICK + 0.2)); add(base, extrude(f.high, THICK, THICK + 0.4));   // facets, one and two layers proud
+    if (!o.facedown) add(base, extrude(f.low, THICK, THICK + 0.2)); if (!o.facedown) add(base, extrude(f.high, THICK, THICK + 0.4));   // facets, one and two layers proud; none when the face lies on the plate
     return [['base', 3, base], ['dark print', 1, extrude(f.dark, z, THICK)], ['bright print', 2, extrude(f.light, z, THICK)]];
   }
 
@@ -416,10 +494,10 @@ const Beads = (() => {
 
   // Everything on the chain from the top down, after the clip: bow, letters, year, truck or guitar.
   function chain(chars, o) {
-    const out = [], h = (n) => DATA[n].box[3] - DATA[n].box[1], w = (n) => DATA[n].box[2] - DATA[n].box[0];
+    const out = [], reach = outline(o.shape || 'round', o.size).far(o.spacers ? Math.max(o.size * 0.235, o.hole / 2 + 2) : o.size / 2), long = reach.up + reach.down, h = (n) => DATA[n].box[3] - DATA[n].box[1], w = (n) => DATA[n].box[2] - DATA[n].box[0];
     if (o.bow) out.push({ kind: 'bow', name: bowPrint(o) === 'bow' ? 'Leopard bow' : 'Shimmer bow', w: w('bow'), d: h('bow'), long: bowDrop(o) });
-    chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch}`, w: o.size, d: o.size, long: o.size }));
-    if (o.year) out.push({ kind: 'bead', ch: { year: o.year }, name: `Year ${o.year}`, w: o.size, d: o.size, long: o.size });
+    chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch}`, w: o.size, d: o.size, long, up: reach.up }));
+    if (o.year) out.push({ kind: 'bead', ch: { year: o.year }, name: `Year ${o.year}`, w: o.size, d: o.size, long, up: reach.up });
     if (o.truck) { const n = endCharm(o); out.push({ kind: n, name: n === 'truck' ? 'Safari truck' : 'Guitar', w: w(n), d: h(n), long: n === 'truck' ? h(n) : DATA[n].top - DATA[n].box[1] }); }
     return out;
   }
@@ -447,9 +525,12 @@ const Beads = (() => {
     return { items, fits: total <= 214 };
   }
 
+  // Turn a mesh over, left to right, so that its face lies on the plate.
+  const flip = (m) => ({ v: m.v.map((c, i) => i % 3 === 0 ? -c : i % 3 === 2 ? THICK - c : c), t: m.t });
   const plate = (chars, o) => layout(chars, o).items.map((it) => {
     const b = it.kind in DATA ? DATA[it.kind].box : [0, 0, 0, 0];      // charms are not centred on their own origin
-    return { ...it, ox: it.x - (b[0] + b[2]) / 2, oy: it.y - (b[1] + b[3]) / 2, parts: it.kind === 'bead' ? bead(it.ch, o) : it.kind === 'spacer' ? [['spacer', o.spacer, it.mesh]] : charm(it.kind, o) };
+    const over = o.facedown && it.kind !== 'spacer', parts = it.kind === 'bead' ? bead(it.ch, o) : it.kind === 'spacer' ? [['spacer', o.spacer, it.mesh]] : charm(it.kind, o);
+    return { ...it, ox: it.x + (over ? 1 : -1) * (b[0] + b[2]) / 2, oy: it.y - (b[1] + b[3]) / 2, parts: over ? parts.map(([n, f, m]) => [n, f, flip(m)]) : parts };
   });
 
   const lengthOf = (chars, o) => { const c = chain(chars, o); return c.reduce((s, i) => s + i.long, 0) + (o.spacers ? (c.length - 1) * Math.round(o.size * 0.22) : 0); };
@@ -544,6 +625,6 @@ const Beads = (() => {
   }
 
   const svgPath = (paths, k = 1) => paths.map((r) => 'M' + r.map((q) => `${(q.X / S * k).toFixed(2)} ${(-q.Y / S * k).toFixed(2)}`).join('L') + 'Z').join('');
-  return { MAX, STYLES, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, bowPrint, endCharm, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
+  return { MAX, STYLES, SHAPES, outline, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, bowPrint, endCharm, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
 })();
 if (typeof module !== 'undefined') module.exports = Beads;

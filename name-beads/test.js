@@ -9,6 +9,7 @@ vm.runInThisContext(read('data.js').replace('const DATA', 'var DATA'));
 const B = require('./engine.js');
 const opts = { size: 32, hole: 5, both: true, bow: true, truck: true, year: '2026-2027', spacers: true, spacer: 2, bead: '#111111', letter: '#d92b20', outline: '#f3dfae' };
 let bad = 0;
+const part = (n) => !process.env.PART || +process.env.PART === n;   // PART=1, 2 or 3 runs a third of the slow checks, to run them side by side
 const check = (label, m) => {
   const e = new Map(); let vol = 0;
   for (let i = 0; i < m.t.length; i += 3) {
@@ -21,7 +22,7 @@ const check = (label, m) => {
   if (open || !(vol > 0) || m.v.some(Number.isNaN)) { bad++; console.log('BAD', label, 'open edges', open, 'volume', vol); }
   return vol;
 };
-for (const size of [26, 32, 40]) for (const both of [true, false]) {
+if (part(1)) for (const size of [26, 32, 40]) for (const both of [true, false]) {
   const vols = [];
   for (const it of B.plate([...B.letters, B.HEART, B.PAW], { ...opts, size, both })) { const v = it.parts.reduce((s, [n, , m]) => s + check(`${size} ${it.name} ${n}`, m), 0); if (it.kind === 'bead') vols.push(v); };
   const spread = Math.max(...vols) - Math.min(...vols);
@@ -59,7 +60,7 @@ same('table empty', B.parseTable('\n'), []);
   same('team too big', B.team(['Hippopotamus'], { ...opts, size: 40 })[0].ok, false);
 }
 // Every lettering style has every character, makes closed solids that fill the bead, and keeps its shape when printed.
-for (const [font] of B.STYLES.slice(1)) for (const size of [26, 32]) {
+if (part(2)) for (const [font] of B.STYLES.slice(1)) for (const size of [26, 32]) {
   const vols = [];
   for (const it of B.plate(B.letters, { ...opts, font, size, bow: false, truck: false, spacers: false })) vols.push(it.parts.reduce((s, [n, , m]) => s + check(`${font} ${size} ${it.name} ${n}`, m), 0));
   if (vols.length !== B.letters.length + 1 || Math.max(...vols) - Math.min(...vols) > 0.5) { bad++; console.log('BAD style', font, size, vols.length, Math.max(...vols) - Math.min(...vols)); }
@@ -83,6 +84,25 @@ same('rockstar extras', B.chain(['A'], { ...opts, font: 'rockstar' }).map((i) =>
 for (let n = 1; n <= 12; n++) for (const size of [26, 34, 40]) {
   const { items, fits } = B.layout(Array(n).fill('W'), { ...opts, size, font: 'rockstar' });
   if (size <= 34 && !fits || fits && items.some((i) => i.x - i.w / 2 < 18 || i.x + i.w / 2 > 238 || i.y - i.d / 2 < 2 || i.y + i.d / 2 > 219)) { bad++; console.log('BAD rockstar plate', n, size); }
+}
+// Bead shapes: closed solids at every size and hole, letters inside the shape, and the same volume whatever the letter.
+const area = (p) => p.reduce((s, r) => s + ClipperLib.Clipper.Area(r), 0);
+if (part(3)) for (const [shape] of B.SHAPES.slice(1)) {
+  for (const size of [26, 33, 40]) for (const hole of [3, 5, 7]) for (const both of [true, false]) {
+    const vols = B.plate(['W', 'I'], { ...opts, shape, size, hole, both, bow: false, truck: false, spacers: false }).map((it) => it.parts.reduce((s, [n, , m]) => s + check(`${shape} ${size} ${hole} ${it.name} ${n}`, m), 0));
+    if (Math.max(...vols) - Math.min(...vols) > 0.5) { bad++; console.log('BAD shape volume', shape, size, hole, vols); }
+  }
+  for (const [font] of B.STYLES) for (const ch of [...B.letters, B.HEART, B.PAW, { year: '2026-2027' }]) {
+    const f = B.face(ch, 26, font, shape), whole = area(B.outline(shape, 26).p), sum = area(f.ground) + area(f.outline) + area(f.letter);
+    if (Math.abs(sum - whole) > whole * 0.002 || area(f.letter) < whole * 0.02) { bad++; console.log('BAD letter in shape', shape, font, ch, sum / whole, area(f.letter) / whole); }
+  }
+}
+// Face down: the print lies on the plate, nothing goes below it, and the shimmer bow is flat.
+for (const font of ['safari', 'rockstar']) for (const it of B.plate(['F'], { ...opts, font, both: false, facedown: true })) {
+  for (const [n, , m] of it.parts) check(`face down ${it.name} ${n}`, m);
+  const z = it.parts.flatMap(([, , m]) => m.v.filter((_, i) => i % 3 === 2)), low = Math.min(...z), high = Math.max(...z);
+  const print = it.parts.slice(1).flatMap(([, , m]) => m.v.filter((_, i) => i % 3 === 2));
+  if (Math.abs(low) > 1e-9 || it.kind !== 'spacer' && (Math.abs(high - 12) > 1e-9 || Math.max(...print) > 0.6 + 1e-9)) { bad++; console.log('BAD face down', font, it.name, low, high); }
 }
 if (process.argv[2]) fs.writeFileSync(process.argv[2], B.threeMF(B.parse(process.argv[3] || 'SAFARI'), opts));
 console.log(bad ? `${bad} problems` : 'ok: every character makes closed solids that fit together and fit the plate');
