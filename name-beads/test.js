@@ -118,6 +118,14 @@ for (const printer of ['p1s', 'a1mini', 'h2s']) {
   same(printer + ' pieces on plates', placed, ids);
   same(printer + ' settings', [set.printer_settings_id, set.wipe_tower_x.length, Object.values(set).includes(null)], [`Bambu Lab ${PRINTERS[printer].name} 0.4 nozzle`, 3, false]);
 }
+// Both sides: every bow and charm carries the same print front and back, and is still solid through and through.
+for (const [bow, charm] of [['leopard', 'truck'], ['shimmer', 'guitar'], ['kisses', 'heart'], ['plain', '']]) {
+  const made = [true, false].map((both) => B.plate(['A'], { ...opts, bow, charm, both, facedown: true }).filter((i) => i.kind !== 'bead' && i.kind !== 'spacer'));
+  made[0].forEach((it, i) => {
+    const vol = (x) => x.parts.map(([n, , m]) => check(`both ${both(x)} ${x.name} ${n}`, m)), both = (x) => x === it, two = vol(it), one = vol(made[1][i]), sum = (v) => v.reduce((a, b) => a + b, 0);
+    if (Math.abs(sum(two) - sum(one)) > sum(one) * 0.002 || two.slice(1).some((v, k) => Math.abs(v - 2 * one[k + 1]) > 0.01)) { bad++; console.log('BAD both sides', it.name, two, one); }
+  });
+}
 if (process.argv[2]) fs.writeFileSync(process.argv[2], B.threeMF(B.parse(process.argv[3] || 'SAFARI'), opts));
 console.log(bad ? `${bad} problems` : 'ok: every character makes closed solids that fit together and fit the plate');
 process.exitCode = bad ? 1 : 0;

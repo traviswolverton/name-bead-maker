@@ -481,8 +481,12 @@ const Beads = (() => {
   function charm(kind, o) {
     const f = charmPaths(kind === 'bow' ? o.bow : kind), base = { v: [...DATA[kind].v], t: [...DATA[kind].t] }, z = THICK - INLAY;
     add(base, extrude(f.ground, z, THICK));
+    // On both sides: lift the floor of the solid and put the same areas under it. They are not mirrored, because the
+    // outline they must fit is not either: seen from behind, the whole truck or guitar simply faces the other way.
+    const areas = (p) => { const m = extrude(p, z, THICK); return o.both ? add(m, extrude(p, 0, INLAY)) : m; };
+    if (o.both) { for (let i = 2; i < base.v.length; i += 3) if (base.v[i] < 1e-6) base.v[i] = INLAY; add(base, extrude(f.ground, 0, INLAY)); }
     if (!o.facedown) add(base, extrude(f.low, THICK, THICK + 0.2)); if (!o.facedown) add(base, extrude(f.high, THICK, THICK + 0.4));   // facets, one and two layers proud; none when the face lies on the plate
-    return [['base', 3, base], ['dark print', 1, extrude(f.dark, z, THICK)], ['bright print', 2, extrude(f.light, z, THICK)]].filter(([, , m]) => m.t.length);
+    return [['base', 3, base], ['dark print', 1, areas(f.dark)], ['bright print', 2, areas(f.light)]].filter(([, , m]) => m.t.length);
   }
 
   // How far below the top of the bow the next piece rests, up between the tails: a flat spacer or a round bead.
@@ -563,7 +567,7 @@ const Beads = (() => {
       const put = (from, to, ...f) => { for (let z = from; z < to; z++) { layers[z] ??= new Set(); f.forEach((c) => layers[z].add(c)); } };
       const faces = (...f) => o.facedown ? put(0, FACE, ...f) : put(LAYERS - FACE, LAYERS, ...f);
       if (has('bead')) { put(0, LAYERS, 1); faces(1, 2, 3); if (o.both) { put(0, FACE, 1, 2, 3); put(LAYERS - FACE, LAYERS, 1, 2, 3); } }
-      if (p.items.some((i) => body(i) === 1)) { put(0, LAYERS, 3); faces(1, 2, 3); }
+      if (p.items.some((i) => body(i) === 1)) { put(0, LAYERS, 3); faces(1, 2, 3); if (o.both) { put(0, FACE, 1, 2, 3); put(LAYERS - FACE, LAYERS, 1, 2, 3); } }
       if (has('spacer')) put(0, Math.round(Math.round(o.size * 0.22) / 0.2), o.spacer);
       let last = null, n = 0;
       layers.forEach((s, z) => {

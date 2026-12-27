@@ -13,11 +13,17 @@ You can also add a bow, a safari truck or guitar at the bottom of the chain and 
 spreadsheet column headed Name or First Name). You get one 3MF for the whole team, or a ZIP with a 3MF per name, all in the same colors and size.
 The page lists any name it has to shorten, change or leave out.
 
-**Themes:** Safari, Rockstar, Crush and Classic each set the lettering, bow, charm and colors in one press. Everything can then be changed
+**Themes:** Safari, Rockstar, Crush and Classic each set the lettering, bow, charm, colors and background in one press. Everything can then be changed
 on its own, so a leopard bow can go with a guitar. Classic uses the six simple fonts and a plain bow.
 
+**Backgrounds:** a savanna, a concert stage, hearts and kisses, or a cheer mat. Each theme brings its own, and any of them can go with
+any design. They are only for the preview.
+
+**Print on both sides:** puts the letters, and the print of the bow and charm, on the back as well. The shimmer bow's raised facets stay
+on the front.
+
 **Plates:** each piece goes on a plate with others of the same body color: beads, then bow and charm, then spacers. Two body colors
-on one plate would change filament on every layer, so this takes SAFARI from about 98 filament changes to about 18. A team can share
+on one plate would change filament on every layer, so this takes SAFARI from about 98 filament changes to about 24. A team can share
 one file, which saves more, because a plate needs the same changes however full it is.
 
 **Lettering:** Safari (torn brush) and Rockstar (a theater sign with light bulbs and spiked feet) are original drawings, not font
