@@ -17,7 +17,8 @@ safari truck and year circle. It makes a three-color 3MF (a 3D printer model fil
    you get a ZIP with one 3MF per name.
 4. Open the file in OrcaSlicer or Bambu Studio. Choose your own printer if it is not a Bambu P1S.
 
-The files open and slice in OrcaSlicer 2.5.3. Nothing has been printed yet.
+The letter beads open and slice in OrcaSlicer 2.5.3. The bow has been redrawn since and has not been sliced yet.
+Nothing has been printed yet.
 
 ## What is here
 
@@ -30,3 +31,8 @@ The files open and slice in OrcaSlicer 2.5.3. Nothing has been printed yet.
 
 `node name-beads/test.js` checks every letter and part. After changing the bow or the truck, run
 `python3 name-beads/make_data.py`; the Python packages it needs are listed at the top of `leopard-bow/bow.py`.
+
+## License
+
+The code, the brush lettering, the bow and the truck are under the [MIT license](LICENSE), so you can use, change and share them. It does not
+cover the printer settings or the bundled libraries; the license file says why.

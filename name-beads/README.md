@@ -2,7 +2,7 @@
 
 > **What this covers:** a web page that turns a typed name into 3D-printable letter beads.  
 > **Read it if:** you want to make a name keychain, or change the lettering.  
-> **Status:** Planned. Its files open and slice in OrcaSlicer 2.5.3, but nothing has been printed.  
+> **Status:** Planned. Its files opened and sliced in OrcaSlicer 2.5.3 before the bow was redrawn. Nothing has been printed.  
 > **Next:** [the leopard bow it goes with](../leopard-bow/README.md).
 
 Open `index.html` in a browser, type a name (up to 12 beads) and press **Download 3MF**. A 3MF is a 3D printer model file
