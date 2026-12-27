@@ -93,7 +93,7 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-heig
 <script>
 {
 const $ = (id) => document.getElementById(id), MAX = Beads.MAX, KEY = 'name-beads';
-const THEMES = [['Shirt', '#111111', '#d92b20', '#f3dfae'], ['Sunset', '#d92b20', '#ffc23d', '#111111'], ['Teal', '#ffffff', '#00a5a2', '#111111'], ['Pink', '#ffffff', '#e0218a', '#111111'], ['Navy', '#f4efe2', '#1f3f7a', '#8fc4c0']];
+const THEMES = [['Default', '#111111', '#d92b20', '#f3dfae'], ['Sunset', '#d92b20', '#ffc23d', '#111111'], ['Teal', '#ffffff', '#00a5a2', '#111111'], ['Pink', '#ffffff', '#e0218a', '#111111'], ['Navy', '#f4efe2', '#1f3f7a', '#8fc4c0']];
 const checks = ['both', 'bow', 'truck', 'addyear', 'spacers'], fields = ['name', 'team', 'mode', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
 const get = () => Object.fromEntries(fields.map((f) => [f, checks.includes(f) ? $(f).checked : $(f).value]));
 const put = (v) => { for (const f of fields) if (v && f in v) checks.includes(f) ? $(f).checked = !!v[f] : $(f).value = v[f]; };
