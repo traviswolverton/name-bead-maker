@@ -4,6 +4,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 globalThis.ClipperLib = require('./lib/clipper.js');
 globalThis.earcut = require('./lib/earcut.min.js');
 globalThis.fflate = require('./lib/fflate.js');
+vm.runInThisContext(read('fonts.js').replace('const FONTS', 'var FONTS'));
 vm.runInThisContext(read('data.js').replace('const DATA', 'var DATA'));
 const B = require('./engine.js');
 const opts = { size: 32, hole: 5, both: true, bow: true, truck: true, year: '2026-2027', spacers: true, spacer: 2, bead: '#111111', letter: '#d92b20', outline: '#f3dfae' };
@@ -57,6 +58,15 @@ same('table empty', B.parseTable('\n'), []);
   same('team notes', t.map((x) => x.notes.length), [0, 0, 0, 1, 1, 1]);
   same('team too big', B.team(['Hippopotamus'], { ...opts, size: 40 })[0].ok, false);
 }
+// Every lettering style has every character, makes closed solids that fill the bead, and keeps its shape when printed.
+for (const [font] of B.STYLES.slice(1)) for (const size of [26, 32]) {
+  const vols = [];
+  for (const it of B.plate(B.letters, { ...opts, font, size, bow: false, truck: false, spacers: false })) vols.push(it.parts.reduce((s, [n, , m]) => s + check(`${font} ${size} ${it.name} ${n}`, m), 0));
+  if (vols.length !== B.letters.length + 1 || Math.max(...vols) - Math.min(...vols) > 0.5) { bad++; console.log('BAD style', font, size, vols.length, Math.max(...vols) - Math.min(...vols)); }
+}
+const holes = (ch, font) => B.glyph(ch, font).filter((r) => ClipperLib.Clipper.Orientation(r) !== ClipperLib.Clipper.Orientation(B.glyph(ch, font).reduce((a, b) => Math.abs(ClipperLib.Clipper.Area(a)) > Math.abs(ClipperLib.Clipper.Area(b)) ? a : b))).length;
+// Fredoka draws its B with one opening.
+for (const [font] of B.STYLES) for (const [ch, n] of [['O', 1], ['8', 2], ['B', font === 'fredoka' ? 1 : 2], ['A', 1], ['R', 1]]) if (holes(ch, font) < n) { bad++; console.log('BAD closed-up letter', font, ch, holes(ch, font)); }
 // The piece under the bow rests between or against its tails, never above the knot or far below them.
 for (const size of [26, 32, 40]) for (const spacers of [true, false]) {
   const bow = B.chain(['A'], { ...opts, size, spacers })[0];

@@ -23,4 +23,5 @@ What this license does not cover:
 
 - The printer settings in leopard-bow/p1s_pla_project.json, also copied into name-beads/data.js and the 3MF files.
   They were exported from OrcaSlicer and belong to their own authors.
+- The font outlines in name-beads/fonts.js, which keep their own licenses. See name-beads/fonts/.
 - The libraries in name-beads/lib/, which keep their own licenses. See the LICENSE files in that folder.

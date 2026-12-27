@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Name bead maker</title>
-<meta name="claude:search" content="A generator for 3D-printable name keychains. Type a name and it draws round letter beads in torn, slanted red brush lettering under a leopard-print bow, with an optional safari truck and school-year circle, hanging in front of a safari sunset. Pick colors, bead size, cord hole and spacers, then download a colored 3MF ready to slice, or upload a team list and get one file per name in a ZIP. Also called an alphabet bead, letter bead or bag tag maker.">
+<meta name="claude:search" content="A generator for 3D-printable name keychains. Type a name and it draws round letter beads in torn, slanted red brush lettering, a light-bulb marquee style or six other fonts, under a leopard-print bow, with an optional safari truck and school-year circle, hanging in front of a safari sunset. Pick colors, bead size, cord hole and spacers, then download a colored 3MF ready to slice, or upload a team list and get one file per name in a ZIP. Also called an alphabet bead, letter bead or bag tag maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#fbeccb;--dim:#cdb994;--red:#d92b20;--black:#120d0b;--line:#5a4433}
@@ -33,6 +33,7 @@ input[type=color]{width:100%;height:46px;padding:3px;border:1px solid var(--line
 #year{width:130px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#000;color:var(--ink);font:600 16px "Barlow",sans-serif}
 #team{width:100%;height:150px;padding:10px 14px;border:2px solid var(--red);border-radius:8px;background:#000;color:var(--ink);font:600 18px/1.4 "Barlow",sans-serif;resize:vertical}
 #modes button{flex:1}.over #team{border-color:#ffb43c}
+#fonts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}#fonts button{padding:8px 2px 6px;font-size:14px}#fonts svg{display:block;height:34px;width:100%;margin-bottom:4px;fill:currentColor}
 #roster{max-height:220px;overflow-y:auto;padding:4px;margin:-4px}#roster button{max-width:100%;overflow-wrap:anywhere}#roster .flag{border-style:dashed;border-color:#ffb43c}
 #notes{margin:0;padding-inline-start:20px;overflow-wrap:anywhere}#notes:empty{display:none}[hidden]{display:none!important}
 p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-height:1.5em}
@@ -65,6 +66,10 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-heig
     <p id="status" role="status"></p>
   </div>
   <fieldset>
+    <legend>Lettering</legend>
+    <div id="fonts"></div><input type="hidden" id="font" value="safari">
+  </fieldset>
+  <fieldset>
     <legend>Colors</legend>
     <div class="row themes" id="themes"></div>
     <div class="cols">
@@ -89,17 +94,29 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}#status{min-heig
 <script src="lib/earcut.min.js"></script>
 <script src="lib/fflate.js"></script>
 <script src="data.js"></script>
+<script src="fonts.js"></script>
 <script src="engine.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id), MAX = Beads.MAX, KEY = 'name-beads';
 const THEMES = [['Default', '#111111', '#d92b20', '#f3dfae'], ['Sunset', '#d92b20', '#ffc23d', '#111111'], ['Teal', '#ffffff', '#00a5a2', '#111111'], ['Pink', '#ffffff', '#e0218a', '#111111'], ['Navy', '#f4efe2', '#1f3f7a', '#8fc4c0']];
-const checks = ['both', 'bow', 'truck', 'addyear', 'spacers'], fields = ['name', 'team', 'mode', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
+const checks = ['both', 'bow', 'truck', 'addyear', 'spacers'], fields = ['name', 'team', 'mode', 'font', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
 const get = () => Object.fromEntries(fields.map((f) => [f, checks.includes(f) ? $(f).checked : $(f).value]));
-const put = (v) => { for (const f of fields) if (v && f in v) checks.includes(f) ? $(f).checked = !!v[f] : $(f).value = v[f]; };
+const put = (v) => { for (const f of fields) if (v && f in v) checks.includes(f) ? $(f).checked = !!v[f] : $(f).value = v[f]; if (!Beads.STYLES.some(([id]) => id === $('font').value)) $('font').value = 'safari'; };
 const opts = () => ({ ...get(), size: +$('size').value, hole: +$('hole').value, year: $('addyear').checked ? Beads.parseYear($('year').value) : '', spacer: 2 });
 
 $('themes').innerHTML = THEMES.map(([n, ...c], i) => `<button type="button" id="theme${i}" data-i="${i}">${c.map((x) => `<i style="background:${x}"></i>`).join('')}<span>${n}</span></button>`).join('');
+
+// Each lettering button shows its own R and S.
+$('fonts').innerHTML = Beads.STYLES.map(([id, label]) => {
+  let x = 0;
+  const sample = ['R', 'S'].map((c) => {
+    const p = Beads.face(c, 40, id).letter, xs = p.flat().map((q) => q.X / 1000), left = Math.min(...xs), at = x - left;
+    x += Math.max(...xs) - left + 2;
+    return `<path transform="translate(${at} 0)" fill-rule="evenodd" d="${Beads.svgPath(p)}"/>`;
+  }).join('');
+  return `<button type="button" id="font-${id}" data-font="${id}"><svg viewBox="0 -17 ${x - 2} 34" aria-hidden="true">${sample}</svg>${label}</button>`;
+}).join('');
 
 const SKY = `<defs><linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#b81d1a"/><stop offset=".55" stop-color="#ee5a22"/><stop offset="1" stop-color="#ffc044"/></linearGradient></defs>`;
 // Safari sunset behind the chain, drawn for a w x h box in millimetres.
@@ -135,6 +152,7 @@ function draw() {
   const typed = Beads.parse(many ? list[shown]?.name ?? '' : o.name), chars = typed.slice(0, MAX), sp = Math.round(o.size * 0.22), sr = Math.max(o.size * 0.235, o.hole / 2 + 2);
   $('sizeout').textContent = `${o.size} mm`; $('holeout').textContent = `${o.hole} mm`;
   THEMES.forEach(([, a, b, c], i) => $('theme' + i).setAttribute('aria-pressed', a === o.bead && b === o.letter && c === o.outline));
+  for (const [id] of Beads.STYLES) $('font-' + id).setAttribute('aria-pressed', id === o.font);
   const len = Beads.lengthOf(chars, o), fits = Beads.layout(chars, o).fits, badYear = $('addyear').checked && !o.year;
   const links = Beads.chain(chars, o), beads = links.filter((l) => l.kind === 'bead').length;
   const one = !chars.length ? 'Type at least one letter or number.' : badYear ? 'Type the year as 2027 or 2026-2027.' : !fits ? 'That is too much for one plate. Make the beads smaller.' : (typed.length > MAX ? `Only the first ${MAX} fit on one plate. ` : '') + `${beads} ${beads === 1 ? 'bead' : 'beads'}, about ${(len / 25.4).toFixed(1)} inches long before the clip.`;
@@ -148,7 +166,7 @@ function draw() {
     if (o.spacers && i) { s += `<rect x="${-sr}" y="${y}" width="${2 * sr}" height="${sp}" rx="1.6" fill="${o.letter}"/><rect x="${-sr}" y="${y + sp * 0.62}" width="${2 * sr}" height="${sp * 0.38}" rx="1.6" fill="#0003"/>`; y += sp; }
     if (l.kind === 'bow') { shape('bow', 0, 2.4 + DATA.bow.box[3]); y += 2.4 + l.long; return; }
     if (l.kind === 'truck') { shape('truck', 1.5, y + DATA.truck.box[3]); y += l.long; return; }
-    const r = o.size / 2, f = Beads.face(l.ch, o.size);
+    const r = o.size / 2, f = Beads.face(l.ch, o.size, o.font);
     s += `<g transform="translate(0 ${y + r})"><circle r="${r}" cx="1.6" cy="2.4" fill="#0004"/><circle r="${r}" fill="${o.bead}"/><circle r="${r - 0.4}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".6"/>${path(f.outline, o.outline)}${path(f.letter, o.letter)}</g>`;
     y += o.size;
   });
@@ -212,6 +230,7 @@ for (const id of ['one', 'many']) $(id).addEventListener('click', () => { $('mod
 $('roster').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { shown = +b.dataset.i; draw(); } });
 $('form').addEventListener('input', (e) => { if (e.target.id === 'file') return; if (ready && !busy) say(''); draw(); });
 $('themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { [$('bead').value, $('letter').value, $('outline').value] = THEMES[b.dataset.i].slice(1); draw(); } });
+$('fonts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('font').value = b.dataset.font; if (!busy) say(''); draw(); } });
 for (const [id, c] of [['addheart', Beads.HEART], ['addpaw', Beads.PAW]]) $(id).addEventListener('click', () => { $('name').value += c; draw(); });
 $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 

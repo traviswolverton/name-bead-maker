@@ -1,5 +1,5 @@
 // Name beads: brush lettering, bead solids and the 3MF writer. No page code here, so it also runs in Node (see test.js).
-// Needs ClipperLib, earcut, fflate and DATA to be loaded first. Lengths are millimetres unless a comment says otherwise.
+// Needs ClipperLib, earcut, fflate, DATA and FONTS to be loaded first. Lengths are millimetres unless a comment says otherwise.
 const Beads = (() => {
   const THICK = 12, INLAY = 0.6, CHAMFER = 0.6, NOZZLE = 0.42, SLANT = 0.2;
 
@@ -50,6 +50,51 @@ const Beads = (() => {
     '!': [['l', [33, -10, 30, 56], 22], ['l', [28, 88, 27, 102], 21]],
     '-': [['l', [4, 54, 64, 48], 20]],
   };
+  // The marquee style: even, sharp-cornered strokes on the same grid, 23 wide. "p" is straight lines with sharp corners.
+  // A 1 at the end gives the stroke a spiked foot.
+  const post = ['l', [12, 0, 12, 100]], ring = ['c', [42, 11.5, 30, 11.5, 16, 26, 11, 50, 16, 74, 30, 88.5, 42, 88.5, 56, 74, 61, 50, 56, 26, 42, 11.5, 30, 11.5]];
+  const bowl = ['c', [8, 11.5, 34, 12, 50, 31, 36, 51, 8, 54]];
+  const MARQUEE = {
+    A: [['p', [4, 100, 35, 4, 66, 100], 1], ['l', [18, 75, 52, 75]]],
+    B: [post, ['c', [8, 11.5, 36, 12, 52, 28, 38, 45, 8, 48]], ['c', [8, 48, 40, 50, 59, 69, 42, 88, 8, 88.5]]],
+    C: [['c', [60, 27, 47, 12, 30, 13, 14, 34, 12, 64, 26, 87, 46, 88, 62, 72]]],
+    D: [post, ['c', [8, 11.5, 32, 13, 54, 36, 54, 66, 34, 87, 8, 88.5]]],
+    E: [post, ['l', [8, 11.5, 58, 11.5]], ['l', [8, 50, 50, 50]], ['l', [8, 88.5, 60, 88.5]]],
+    F: [post, ['l', [8, 11.5, 58, 11.5]], ['l', [8, 52, 50, 52]]],
+    G: [['c', [60, 27, 47, 12, 30, 13, 14, 34, 12, 64, 26, 87, 46, 87, 58, 72]], ['p', [38, 58, 59, 58, 59, 98]]],
+    H: [post, ['l', [60, 0, 60, 100], 1], ['l', [12, 50, 60, 50]]],
+    I: [['l', [30, 0, 30, 100]]],
+    J: [['c', [46, 0, 46, 40, 44, 72, 28, 88, 12, 80, 4, 64]]],
+    K: [post, ['l', [60, -2, 16, 56]], ['l', [26, 42, 62, 98], 1]],
+    L: [post, ['l', [8, 88.5, 58, 88.5]]],
+    M: [['p', [8, 100, 14, 0, 40, 64, 66, 0, 72, 100], 1]],
+    N: [['p', [60, 0, 60, 100, 12, 0, 12, 100]]],
+    O: [ring],
+    P: [post, bowl],
+    Q: [ring, ['l', [40, 62, 62, 98], 1]],
+    R: [post, bowl, ['l', [26, 50, 60, 98], 1]],
+    S: [['c', [60, 24, 48, 12, 28, 12, 14, 27, 24, 43, 46, 56, 56, 73, 42, 88, 22, 88, 8, 75]]],
+    T: [['l', [0, 11.5, 64, 11.5]], ['l', [32, 8, 32, 98], 1]],
+    U: [['c', [12, 0, 12, 40, 16, 74, 34, 88.5, 52, 74, 57, 40, 57, 0]]],
+    V: [['p', [6, 0, 34, 94, 62, 0]]],
+    W: [['p', [4, 0, 20, 94, 41, 30, 62, 94, 78, 0]]],
+    X: [['l', [62, 0, 6, 100]], ['l', [6, 0, 60, 98], 1]],
+    Y: [['p', [4, 0, 33, 52, 62, 0]], ['l', [33, 46, 33, 98], 1]],
+    Z: [['p', [6, 11.5, 56, 11.5, 8, 88.5, 62, 88.5]]],
+    0: [ring],
+    1: [['l', [34, 0, 34, 98], 1], ['l', [8, 25, 34, 9]]],
+    2: [['c', [8, 28, 20, 13, 40, 12, 54, 27, 46, 48, 28, 68, 12, 86]], ['l', [4, 88.5, 60, 88.5]]],
+    3: [['c', [8, 16, 28, 11.5, 50, 16, 50, 36, 24, 47]], ['c', [24, 47, 52, 54, 54, 76, 36, 88.5, 6, 84]]],
+    4: [['p', [40, 0, 8, 66, 66, 66]], ['l', [48, 36, 48, 98], 1]],
+    5: [['p', [58, 11.5, 16, 11.5, 14, 50]], ['c', [12, 46, 36, 42, 56, 60, 48, 84, 26, 89, 6, 80]]],
+    6: [['c', [56, 6, 30, 22, 13, 52, 16, 80, 34, 89, 54, 76, 50, 56, 32, 50, 16, 62]]],
+    7: [['p', [4, 11.5, 56, 11.5, 26, 98], 1]],
+    8: [['c', [40, 11.5, 30, 11.5, 18, 24, 20, 38, 36, 47, 51, 38, 53, 24, 42, 11.5, 30, 11.5]], ['c', [42, 47, 30, 47, 13, 62, 16, 80, 34, 88.5, 52, 80, 57, 64, 44, 48, 30, 47]]],
+    9: [['c', [10, 94, 36, 78, 53, 48, 50, 20, 32, 11, 12, 24, 16, 44, 34, 50, 50, 38]]],
+    '!': [['l', [30, -4, 30, 44], 1], ['l', [30, 81, 30, 104]]],
+    '-': [['l', [6, 50, 62, 50]]],
+  };
+  const STYLES = [['safari', 'Safari'], ['rockstar', 'Rockstar'], ...Object.entries(FONTS).map(([id, f]) => [id, f.label])];
   const HEART = '♥', PAW = '🐾';
 
   const S = 1000;                                        // Clipper works in whole microns
@@ -85,6 +130,7 @@ const Beads = (() => {
   function centreline(kind, f) {
     const p = [];
     for (let i = 0; i < f.length; i += 2) p.push([f[i], f[i + 1]]);
+    if (kind === 'p') return p.flatMap((q, i) => i ? centreline('l', [...p[i - 1], ...q]).slice(1) : [q]);
     if (kind === 'l') {
       const [[x, y], [u, v]] = p, n = 14;
       return Array.from({ length: n + 1 }, (_, i) => [x + (u - x) * i / n, y + (v - y) * i / n]);
@@ -123,29 +169,68 @@ const Beads = (() => {
     return [...L, ...torn(L[n - 1], R[n - 1], e, 17), ...R.reverse(), ...torn(R[n - 1], L[0], s, 11)];
   }
 
+  // One marquee stroke as closed outlines: an even band, and a triangle for the spike.
+  function band([kind, f, spike]) {
+    const c = centreline(kind, f), n = c.length, w = 11.5, o = new ClipperOffset(2.5, 0.01 * S), out = [];
+    o.AddPath(toInt(c), JT.jtMiter, ET.etOpenButt);
+    o.Execute(out, w * S);
+    const all = out.map((r) => r.map((q) => [q.X / S, q.Y / S]));
+    if (spike) {
+      const [x, y] = c[n - 1], [u, v] = c[n - 2], d = Math.hypot(x - u, y - v), dx = (x - u) / d, dy = (y - v) / d;
+      const at = (along, side) => [x + dx * along + dy * side, y + dy * along - dx * side];
+      const foot = [at(-2, w), at(24, w), at(0, -w), at(-2, -w)];
+      all.push(Clipper.Orientation(toInt(foot)) === Clipper.Orientation(out[0]) ? foot : foot.reverse());
+    }
+    return all;
+  }
+  // Light bulbs evenly along the strokes, skipping any that would touch another.
+  function bulbs(strokes) {
+    const out = [];
+    for (const [kind, f] of strokes) {
+      const c = centreline(kind, f), at = [0];
+      for (let i = 1; i < c.length; i++) at.push(at[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
+      const long = at.at(-1), n = Math.max(1, Math.round((long - 12) / 18));
+      for (let j = 0; j <= n; j++) {
+        const s = 6 + (long - 12) * j / n, i = Math.max(1, at.findIndex((v) => v >= s)), t = (s - at[i - 1]) / (at[i] - at[i - 1]);
+        const p = [0, 1].map((k) => c[i - 1][k] + (c[i][k] - c[i - 1][k]) * t);
+        if (out.every((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 14)) out.push(p);
+      }
+    }
+    return out;
+  }
+
   const ellipse = (x, y, a, b, turn = 0) => Array.from({ length: 40 }, (_, i) => {
     const t = i * Math.PI / 20, u = a * Math.cos(t), v = b * Math.sin(t);
     return [x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn)];
   });
 
   const cache = new Map();
-  // Outline of a character as Clipper paths, centred on 0,0, y up, about 1 unit = 1 mm at 100 high.
-  function glyph(ch) {
-    if (cache.has(ch)) return cache.get(ch);
-    let paths;
+  // Outline of a character as Clipper paths, centred on 0,0, y up, about 1 unit = 1 mm at 100 high. In the marquee style
+  // the result also has .bulbs, the middles of its lights.
+  function glyph(ch, font = 'safari') {
+    const symbol = ch === HEART || ch === PAW, key = symbol ? ch : font + ch;
+    if (cache.has(key)) return cache.get(key);
+    let paths, lights = [];
     if (ch === HEART) {
       paths = [Array.from({ length: 80 }, (_, i) => { const t = i * Math.PI / 40; return [3 * 16 * Math.sin(t) ** 3, -3 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; })];
     } else if (ch === PAW) {
       paths = [ellipse(0, 24, 27, 21), ellipse(-14, 34, 14, 13), ellipse(14, 34, 14, 13), ellipse(-37, -4, 10, 15, -0.35), ellipse(-14, -26, 11, 17, -0.1), ellipse(14, -26, 11, 17, 0.1), ellipse(37, -4, 10, 15, 0.35)];
+    } else if (FONTS[font]) {
+      paths = FONTS[font].glyphs[ch].map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[2 * i], r[2 * i + 1]]));
+    } else if (font === 'rockstar') {
+      paths = MARQUEE[ch].flatMap(band);
+      lights = bulbs(MARQUEE[ch]);
     } else {
       const rnd = random(ch.charCodeAt(0) * 7 + 3);
       paths = GLYPHS[ch].map((s) => brush(s, rnd).map(([x, y]) => [x - y * SLANT, y]));
     }
-    let p = paths.map((r) => toInt(r.map(([x, y]) => [x, -y]))).map((r) => Clipper.Orientation(r) ? r : r.reverse());
+    let p = paths.map((r) => toInt(r.map(([x, y]) => [x, -y])));
+    if (symbol || font === 'safari') p = p.map((r) => Clipper.Orientation(r) ? r : r.reverse());   // brush strokes add up; elsewhere holes stay holes
     p = union(p);
     const b = Clipper.GetBounds(p), cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
     p = p.map((r) => r.map((q) => ({ X: q.X - cx, Y: q.Y - cy })));
-    cache.set(ch, p);
+    p.bulbs = lights.map(([x, y]) => [x - cx / S, -y - cy / S]);
+    cache.set(key, p);
     return p;
   }
 
@@ -156,15 +241,15 @@ const Beads = (() => {
   const circle = (r, n = 128) => toInt(Array.from({ length: n }, (_, i) => [r * Math.cos(i * 2 * Math.PI / n), r * Math.sin(i * 2 * Math.PI / n)]));
 
   // A year or a range such as 2026-2027, stacked in two lines with a short dash between. Same centring as glyph().
-  function yearGlyph(text) {
-    const key = 'year ' + text;
+  function yearGlyph(text, font) {
+    const key = `year ${font} ${text}`;
     if (cache.has(key)) return cache.get(key);
     const lines = text.split('-'), all = [];
     lines.forEach((line, i) => {
       let x = 0;
       const row = [];
       for (const ch of line) {
-        const g = glyph(ch), b = Clipper.GetBounds(g);
+        const g = glyph(ch, font), b = Clipper.GetBounds(g);
         row.push(...g.map((q) => q.map((p) => ({ X: p.X - b.left + x, Y: p.Y }))));
         x += b.right - b.left + 9 * S;
       }
@@ -179,14 +264,16 @@ const Beads = (() => {
   const parseYear = (t) => { const m = String(t).trim().replace(/[\u2013\u2014/ ]+/g, '-').match(/^(\d{1,4})(?:-+(\d{1,4}))?$/); return m ? m.slice(1).filter(Boolean).join('-') : ''; };
 
   // The three flat colour areas of a bead face. ch is one character, or {year: '2026-2027'}.
-  function face(ch, size) {
-    const g = ch.year ? yearGlyph(ch.year) : glyph(ch), rim = ch.year ? 0.65 : Math.max(0.8, size * 0.027), room = size / 2 - CHAMFER - rim - 1;
+  function face(ch, size, font) {
+    const g = ch.year ? yearGlyph(ch.year, font) : glyph(ch, font), rim = ch.year ? 0.65 : Math.max(0.8, size * 0.027), room = size / 2 - CHAMFER - rim - 1;
     let far = 0, tall = 0;
     for (const r of g) for (const q of r) { far = Math.max(far, Math.hypot(q.X, q.Y)); tall = Math.max(tall, Math.abs(q.Y)); }
+    if (font && font !== 'safari') tall = Math.max(tall, 46 * S);   // a short dash must not be blown up to the size of a letter
     const k = Math.min(room / far, room * 0.86 / tall);
     const scaled = g.map((r) => r.map((q) => ({ X: Math.round(q.X * k * S), Y: Math.round(q.Y * k * S) })));
-    const letter = tidy(open(scaled, NOZZLE));
-    const both = tidy(close(grow(letter, rim), 0.6));
+    const whole = tidy(open(scaled, NOZZLE)), both = tidy(close(grow(whole, rim), 0.6));
+    const r = 5 * k * S, lit = (g.bulbs || []).map(([x, y]) => circle(r, 24).map((q) => ({ X: Math.round(q.X + x * k * S * S), Y: Math.round(q.Y + y * k * S * S) })));
+    const letter = lit.length && r > 0.6 ? minus(whole, lit) : whole;   // bulbs take the outline colour
     return { letter, outline: minus(both, letter), ground: minus([circle(size / 2 - CHAMFER)], both) };
   }
 
@@ -287,7 +374,7 @@ const Beads = (() => {
 
   // Filament numbers: 1 bead, 2 letter, 3 outline.
   function bead(ch, o) {
-    const f = face(ch, o.size), top = THICK - INLAY, parts = [empty(), empty(), empty()];
+    const f = face(ch, o.size, o.font), top = THICK - INLAY, parts = [empty(), empty(), empty()];
     const solid = [circle(o.size / 2 - CHAMFER)];
     add(parts[0], disc(o.size, o.hole), 0, 0, INLAY);
     [f.ground, f.letter, f.outline].forEach((p, i) => {
@@ -454,6 +541,6 @@ const Beads = (() => {
   }
 
   const svgPath = (paths, k = 1) => paths.map((r) => 'M' + r.map((q) => `${(q.X / S * k).toFixed(2)} ${(-q.Y / S * k).toFixed(2)}`).join('L') + 'Z').join('');
-  return { MAX, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
+  return { MAX, STYLES, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
 })();
 if (typeof module !== 'undefined') module.exports = Beads;

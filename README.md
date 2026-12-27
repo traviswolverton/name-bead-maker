@@ -1,6 +1,6 @@
 # Name bead maker
 
-Type a name and get a 3D-printable keychain: round beads in torn brush lettering, with an optional leopard bow,
+Type a name and get a 3D-printable keychain: round beads in torn brush lettering, a light-bulb marquee style or six other fonts, with an optional leopard bow,
 safari truck and year circle. It makes a three-color 3MF (a 3D printer model file) that is ready to slice.
 
 ![The page, showing a finished keychain](name-beads/preview.png)
@@ -34,5 +34,5 @@ Nothing has been printed yet.
 
 ## License
 
-The code, the brush lettering, the bow and the truck are under the [MIT license](LICENSE), so you can use, change and share them. It does not
-cover the printer settings or the bundled libraries; the license file says why.
+The code, the Safari and Rockstar lettering, the bow and the truck are under the [MIT license](LICENSE), so you can use, change and share them. It does not
+cover the printer settings, the [open source fonts](name-beads/fonts/README.md) or the bundled libraries; the license file says why.
