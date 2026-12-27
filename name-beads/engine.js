@@ -1,5 +1,5 @@
 // Name beads: brush lettering, bead solids and the 3MF writer. No page code here, so it also runs in Node (see test.js).
-// Needs ClipperLib, earcut, fflate, DATA and FONTS to be loaded first. Lengths are millimetres unless a comment says otherwise.
+// Needs ClipperLib, earcut, fflate, DATA, FONTS and PRINTERS to be loaded first. Lengths are millimetres unless a comment says otherwise.
 const Beads = (() => {
   const THICK = 12, INLAY = 0.6, CHAMFER = 0.6, NOZZLE = 0.42, SLANT = 0.2;
 
@@ -95,7 +95,7 @@ const Beads = (() => {
     '-': [['l', [6, 50, 62, 50]]],
   };
   const STYLES = [['safari', 'Safari'], ['rockstar', 'Rockstar'], ...Object.entries(FONTS).map(([id, f]) => [id, f.label])];
-  const HEART = '♥', PAW = '🐾';
+  const HEART = '♥', PAW = '🐾', KISS = '💋';
 
   const S = 1000;                                        // Clipper works in whole microns
   const { Clipper, ClipperOffset, ClipType: CT, PolyType: PT, PolyFillType: PF, PolyTree, JoinType: JT, EndType: ET } = ClipperLib;
@@ -208,13 +208,15 @@ const Beads = (() => {
   // Outline of a character as Clipper paths, centred on 0,0, y up, about 1 unit = 1 mm at 100 high. In the marquee style
   // the result also has .bulbs, the middles of its lights.
   function glyph(ch, font = 'safari') {
-    const symbol = ch === HEART || ch === PAW, key = symbol ? ch : font + ch;
+    const symbol = ch === HEART || ch === PAW || ch === KISS, key = symbol ? ch : font + ch;
     if (cache.has(key)) return cache.get(key);
     let paths, lights = [];
     if (ch === HEART) {
       paths = [Array.from({ length: 80 }, (_, i) => { const t = i * Math.PI / 40; return [3 * 16 * Math.sin(t) ** 3, -3 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; })];
     } else if (ch === PAW) {
       paths = [ellipse(0, 24, 27, 21), ellipse(-14, 34, 14, 13), ellipse(14, 34, 14, 13), ellipse(-37, -4, 10, 15, -0.35), ellipse(-14, -26, 11, 17, -0.1), ellipse(14, -26, 11, 17, 0.1), ellipse(37, -4, 10, 15, 0.35)];
+    } else if (ch === KISS) {
+      paths = DATA.kiss.map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[2 * i] / 100, -r[2 * i + 1] / 100]));
     } else if (FONTS[font]) {
       paths = FONTS[font].glyphs[ch].map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[2 * i], r[2 * i + 1]]));
     } else if (font === 'rockstar') {
@@ -225,7 +227,7 @@ const Beads = (() => {
       paths = GLYPHS[ch].map((s) => brush(s, rnd).map(([x, y]) => [x - y * SLANT, y]));
     }
     let p = paths.map((r) => toInt(r.map(([x, y]) => [x, -y])));
-    if (symbol || font === 'safari') p = p.map((r) => Clipper.Orientation(r) ? r : r.reverse());   // brush strokes add up; elsewhere holes stay holes
+    if (symbol && ch !== KISS || font === 'safari') p = p.map((r) => Clipper.Orientation(r) ? r : r.reverse());   // brush strokes add up; elsewhere holes stay holes
     p = union(p);
     const b = Clipper.GetBounds(p), cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
     p = p.map((r) => r.map((q) => ({ X: q.X - cx, Y: q.Y - cy })));
@@ -234,7 +236,7 @@ const Beads = (() => {
     return p;
   }
 
-  const known = (ch) => ch in GLYPHS || ch === HEART || ch === PAW;
+  const known = (ch) => ch in GLYPHS || ch === HEART || ch === PAW || ch === KISS;
   // What was typed, as beads: upper case, accents dropped, anything that cannot be drawn left out.
   const parse = (text) => Array.from(text.normalize('NFD').toUpperCase().replace(/[\u0300-\u036f\ufe0f]/g, '').replace(/[❤♡]/gu, HEART)).filter(known);
 
@@ -465,8 +467,8 @@ const Beads = (() => {
 
   const unpack = (rings) => rings.map((r) => { const p = []; for (let i = 0; i < r.length; i += 2) p.push({ X: r[i] * 10, Y: r[i + 1] * 10 }); return p; });
   const charms = {};
-  // o.bow is 'leopard', 'shimmer' (crushed crystal), 'plain' or nothing; o.charm is 'truck', 'guitar' or nothing.
-  const BOWS = { leopard: 'Leopard bow', shimmer: 'Shimmer bow', plain: 'Plain bow' }, CHARMS = { truck: 'Safari truck', guitar: 'Guitar' };
+  // o.bow is 'leopard', 'shimmer' (crushed crystal), 'kisses', 'plain' or nothing; o.charm is 'truck', 'guitar', 'heart' or nothing.
+  const BOWS = { leopard: 'Leopard bow', shimmer: 'Shimmer bow', kisses: 'Kisses bow', plain: 'Plain bow' }, CHARMS = { truck: 'Safari truck', guitar: 'Guitar', heart: 'Heart' };
   function charmPaths(name) {                               // name is one of BOWS or CHARMS
     if (!charms[name]) {
       // Rings of each area come as outlines and holes, so fill them even-odd.
@@ -496,57 +498,110 @@ const Beads = (() => {
   function chain(chars, o) {
     const out = [], reach = outline(o.shape || 'round', o.size).far(o.spacers ? Math.max(o.size * 0.235, o.hole / 2 + 2) : o.size / 2), long = reach.up + reach.down, h = (n) => DATA[n].box[3] - DATA[n].box[1], w = (n) => DATA[n].box[2] - DATA[n].box[0];
     if (o.bow) out.push({ kind: 'bow', name: BOWS[o.bow], w: w('bow'), d: h('bow'), long: bowDrop(o) });
-    chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch}`, w: o.size, d: o.size, long, up: reach.up }));
+    chars.forEach((ch, i) => out.push({ kind: 'bead', ch, name: `${i + 1} ${ch === HEART ? 'heart' : ch === PAW ? 'paw' : ch === KISS ? 'kiss' : ch}`, w: o.size, d: o.size, long, up: reach.up }));
     if (o.year) out.push({ kind: 'bead', ch: { year: o.year }, name: `Year ${o.year}`, w: o.size, d: o.size, long, up: reach.up });
     if (o.charm) { const n = o.charm; out.push({ kind: n, name: CHARMS[n], w: w(n), d: h(n), long: n === 'truck' ? h(n) : DATA[n].top - DATA[n].box[1] }); }
     return out;
   }
 
-  // Where it all goes on the plate, in rows clear of the purge tower. fits is false when it needs a second plate.
-  function layout(chars, o) {
-    const main = chain(chars, o), items = [...main.filter((i) => i.kind !== 'bead'), ...main.filter((i) => i.kind === 'bead')];
-    if (o.spacers && main.length > 1) {
-      const s = spacer(o.size, o.hole);
-      for (let i = 1; i < main.length; i++) items.push({ kind: 'spacer', name: 'Spacer', mesh: s.m, w: s.R * 2, d: s.R * 2 });
+  // ---- plates -------------------------------------------------------------
+  // Every layer that holds two colours costs a filament change and a purge, however many pieces are on the plate. A bead is
+  // one colour below its face, but so is a bow, in another. Side by side they change colour on all 60 layers; on plates of
+  // their own, only on the few layers with print. So pieces are grouped by the colour of their body.
+  const body = (it) => it.kind === 'bead' ? 0 : it.kind === 'spacer' ? 2 : 1;
+  const jobsOf = (jobs) => jobs.length && typeof jobs[0] !== 'string' ? jobs : [{ name: '', chars: jobs }];   // one name's letters, or [{name, chars}, ...]
+  function bed(o) {                                         // the part of the plate to use: clear of the no-go corner and the purge tower
+    const { bed: [w, d], corner } = PRINTERS[o.printer || 'p1s'], x = corner[0] ? corner[0] : 6;
+    return { w, d, x0: x, x1: w - x, y0: 2, y1: d - 37, tower: [15, d - 36] };
+  }
+  // Where everything goes: items with a plate number and a place on it. fits is false only if a piece is larger than the plate.
+  function layout(jobs, o) {
+    const b = bed(o), gap = 4, groups = o.together ? [[]] : [[], [], []], plates = [];
+    for (const { name, chars } of jobsOf(jobs)) {
+      const main = chain(chars, o).map((it) => name ? { ...it, name: `${name}: ${it.name}` } : it), all = [...main.filter((i) => i.kind !== 'bead'), ...main.filter((i) => i.kind === 'bead')];
+      if (o.spacers && main.length > 1) {
+        const s = spacer(o.size, o.hole);
+        for (let i = 1; i < main.length; i++) all.push({ kind: 'spacer', name: name ? `${name}: Spacer` : 'Spacer', mesh: s.m, w: s.R * 2, d: s.R * 2 });
+      }
+      for (const it of all) groups[o.together ? 0 : body(it)].push(it);
     }
-    const gap = 4, max = 216.5, rows = [];
-    for (const it of items) {
-      let r = rows.at(-1);
-      if (!r || r.w + it.w > max || (it.kind === 'spacer') !== r.spacer) rows.push(r = { items: [], w: 0, d: 0, spacer: it.kind === 'spacer' });
-      r.items.push(it); r.w += it.w + gap; r.d = Math.max(r.d, it.d);
-    }
-    const total = rows.reduce((s, r) => s + r.d + gap, -gap);
-    let y = 111 + total / 2;
-    for (const r of rows) {
-      let x = 128 - (r.w - gap) / 2;
-      for (const it of r.items) { it.x = x + it.w / 2; it.y = y - r.d / 2; x += it.w + gap; }
-      y -= r.d + gap;
-    }
-    return { items, fits: total <= 214 };
+    groups.forEach((items, g) => {
+      let rows = [], plate = null;
+      if (g === 1) items.sort((p, q) => q.d - p.d);
+      const close = () => {                                 // centre the rows of a finished plate
+        if (!rows.length) return;
+        let y = (b.y0 + b.y1 + rows.reduce((s, r) => s + r.d + gap, -gap)) / 2;
+        for (const r of rows) {
+          let x = (b.x0 + b.x1 - r.w + gap) / 2;
+          for (const it of r.items) { it.x = x + it.w / 2; it.y = y - r.d / 2; x += it.w + gap; }
+          y -= r.d + gap;
+        }
+        rows = [];
+      };
+      const kinds = o.together ? 'Everything' : ['Beads', [o.bow && 'bow', o.charm && 'charm'].filter(Boolean).join(' and ').replace(/^./, (c) => c.toUpperCase()), 'Spacers'][g];
+      for (const it of items) {
+        let r = rows.at(-1);
+        if (!r || r.w + it.w > b.x1 - b.x0 || (it.kind === 'spacer') !== r.spacer) r = null;
+        const deep = (skip) => rows.reduce((s, q) => s + (q === skip ? Math.max(q.d, it.d) : q.d) + gap, 0);
+        if (!plate || (r ? deep(r) - gap : deep() + it.d) > b.y1 - b.y0) { close(); plates.push(plate = { name: kinds, items: [] }); r = null; }
+        if (!r) rows.push(r = { items: [], w: 0, d: 0, spacer: it.kind === 'spacer' });
+        r.items.push(it); r.w += it.w + gap; r.d = Math.max(r.d, it.d);
+        it.plate = plates.length - 1; plate.items.push(it);
+      }
+      close();
+    });
+    const names = plates.map((p) => p.name);
+    plates.forEach((p, i) => { if (names.filter((n) => n === names[i]).length > 1) p.name += ` ${names.slice(0, i + 1).filter((n) => n === names[i]).length}`; });
+    const items = plates.flatMap((p) => p.items);
+    return { items, plates, fits: items.every((i) => i.w <= b.x1 - b.x0 && i.d <= b.y1 - b.y0) };
+  }
+  // About how many filament changes a set of plates needs, counting 0.2 mm layers.
+  function changes(plates, o) {
+    const LAYERS = THICK / 0.2, FACE = INLAY / 0.2;
+    return plates.reduce((sum, p) => {
+      const has = (kind) => p.items.find((i) => i.kind === kind), layers = [];
+      const put = (from, to, ...f) => { for (let z = from; z < to; z++) { layers[z] ??= new Set(); f.forEach((c) => layers[z].add(c)); } };
+      const faces = (...f) => o.facedown ? put(0, FACE, ...f) : put(LAYERS - FACE, LAYERS, ...f);
+      if (has('bead')) { put(0, LAYERS, 1); faces(1, 2, 3); if (o.both) { put(0, FACE, 1, 2, 3); put(LAYERS - FACE, LAYERS, 1, 2, 3); } }
+      if (p.items.some((i) => body(i) === 1)) { put(0, LAYERS, 3); faces(1, 2, 3); }
+      if (has('spacer')) put(0, Math.round(Math.round(o.size * 0.22) / 0.2), o.spacer);
+      let last = null, n = 0;
+      layers.forEach((s, z) => {
+        n += s.size - (last === null || s.has(last) ? 1 : 0);
+        const left = [...s].filter((c) => s.size === 1 || c !== last);
+        last = left.find((c) => layers[z + 1]?.has(c)) ?? left[0];
+      });
+      return sum + n;
+    }, 0);
   }
 
   // Turn a mesh over, left to right, so that its face lies on the plate.
   const flip = (m) => ({ v: m.v.map((c, i) => i % 3 === 0 ? -c : i % 3 === 2 ? THICK - c : c), t: m.t });
-  const plate = (chars, o) => layout(chars, o).items.map((it) => {
+  const plate = (jobs, o, items = layout(jobs, o).items) => { const made = new Map(); return items.map((it) => {
     const b = it.kind in DATA ? DATA[it.kind].box : [0, 0, 0, 0];      // charms are not centred on their own origin
-    const over = o.facedown && it.kind !== 'spacer', parts = it.kind === 'bead' ? bead(it.ch, o) : it.kind === 'spacer' ? [['spacer', o.spacer, it.mesh]] : charm(it.kind, o);
+    const over = o.facedown && it.kind !== 'spacer', key = it.kind === 'bead' ? JSON.stringify(it.ch) : it.kind;
+    if (!made.has(key)) made.set(key, it.kind === 'bead' ? bead(it.ch, o) : it.kind === 'spacer' ? [['spacer', o.spacer, it.mesh]] : charm(it.kind, o));
+    const parts = made.get(key);
     return { ...it, ox: it.x + (over ? 1 : -1) * (b[0] + b[2]) / 2, oy: it.y - (b[1] + b[3]) / 2, parts: over ? parts.map(([n, f, m]) => [n, f, flip(m)]) : parts };
-  });
+  }); };
 
   const lengthOf = (chars, o) => { const c = chain(chars, o); return c.reduce((s, i) => s + i.long, 0) + (o.spacers ? (c.length - 1) * Math.round(o.size * 0.22) : 0); };
 
   // ---- 3MF ----------------------------------------------------------------
   // A full project in Bambu Studio's layout, because OrcaSlicer makes up its own colours otherwise.
-  function threeMF(chars, o) {
+  function threeMF(jobs, o) {
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), cols = [o.bead, o.letter, o.outline];
     const purge = (a, b) => {                              // mm3 to flush from colour a to colour b: more from dark to light
       if (a === b) return '0';
       const l = (c) => [0.3, 0.59, 0.11].reduce((s, k, i) => s + k * parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16) / 255, 0);
       return String(Math.round(180 + 420 * Math.max(0, l(b) - l(a))));
     };
-    const settings = { ...DATA.settings, filament_colour: cols, curr_bed_type: 'Textured PEI Plate', flush_volumes_matrix: cols.flatMap((a) => cols.map((b) => purge(a, b))) };
+    const { plates, items } = layout(jobs, o), b = bed(o), across = Math.ceil(Math.sqrt(plates.length)), all = (v) => plates.map(() => String(v));
+    const settings = { ...DATA.settings, ...PRINTERS[o.printer || 'p1s'].settings, wipe_tower_x: all(b.tower[0]), wipe_tower_y: all(b.tower[1]), filament_colour: cols, curr_bed_type: 'Textured PEI Plate', flush_volumes_matrix: cols.flatMap((a) => cols.map((b) => purge(a, b))) };
+    for (const k in settings) if (settings[k] === null) delete settings[k];       // not a setting of this printer
+    const on = plates.map(() => '');
     let id = 2, objects = '', build = '', cfg = '';
-    for (const it of plate(chars, o)) {
+    for (const it of plate(jobs, o, items)) {
       let comps = '', parts = '';
       for (const [name, fil, m] of it.parts) {
         let v = '', t = '';
@@ -558,7 +613,8 @@ const Beads = (() => {
         id++;
       }
       objects += `<object id="${id}" name="${esc(it.name)}" type="model"><components>${comps}</components></object>`;
-      build += `<item objectid="${id}" transform="1 0 0 0 1 0 0 0 1 ${it.ox.toFixed(3)} ${it.oy.toFixed(3)} 0"/>`;
+      build += `<item objectid="${id}" transform="1 0 0 0 1 0 0 0 1 ${(it.ox + it.plate % across * b.w * 1.2).toFixed(3)} ${(it.oy - Math.floor(it.plate / across) * b.d * 1.2).toFixed(3)} 0"/>`;   // plates sit side by side, a fifth of a plate apart
+      on[it.plate] += `<model_instance><metadata key="object_id" value="${id}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="${id}"/></model_instance>`;
       cfg += `<object id="${id}"><metadata key="name" value="${esc(it.name)}"/><metadata key="extruder" value="${it.parts[0][1]}"/>${parts}</object>`;
       id++;
     }
@@ -567,7 +623,7 @@ const Beads = (() => {
       '[Content_Types].xml': head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="text/xml"/></Types>',
       '_rels/.rels': head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
       '3D/3dmodel.model': head + `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"><metadata name="Application">BambuStudio-01.09.00.00</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Title">Name beads</metadata><resources><basematerials id="1">${mats}</basematerials>${objects}</resources><build>${build}</build></model>`,
-      'Metadata/model_settings.config': head + `<config>${cfg}</config>`,
+      'Metadata/model_settings.config': head + `<config>${cfg}${plates.map((p, i) => `<plate><metadata key="plater_id" value="${i + 1}"/><metadata key="plater_name" value="${esc(p.name)}"/><metadata key="locked" value="false"/>${on[i]}</plate>`).join('')}</config>`,
       'Metadata/project_settings.config': JSON.stringify(settings, null, 1),
     };
     return fflate.zipSync(Object.fromEntries(Object.entries(files).map(([k, s]) => [k, fflate.strToU8(s)])));
@@ -625,6 +681,6 @@ const Beads = (() => {
   }
 
   const svgPath = (paths, k = 1) => paths.map((r) => 'M' + r.map((q) => `${(q.X / S * k).toFixed(2)} ${(-q.Y / S * k).toFixed(2)}`).join('L') + 'Z').join('');
-  return { MAX, STYLES, SHAPES, outline, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, BOWS, CHARMS, chain, layout, plate, threeMF, svgPath, lengthOf, HEART, PAW, letters: Object.keys(GLYPHS) };
+  return { MAX, STYLES, SHAPES, outline, parse, parseList, parseTable, team, fileName, parseYear, face, glyph, charmPaths, BOWS, CHARMS, chain, layout, changes, bed, plate, threeMF, svgPath, lengthOf, HEART, PAW, KISS, letters: Object.keys(GLYPHS) };
 })();
 if (typeof module !== 'undefined') module.exports = Beads;

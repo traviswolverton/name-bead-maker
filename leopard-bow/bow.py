@@ -141,6 +141,42 @@ def shimmer():
     return edge, dark, low, high
 
 
+def heart(width):
+    t = np.linspace(0, 2 * np.pi, 120, endpoint=False)
+    p = np.stack([16 * np.sin(t)**3, 13.5 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)], 1) * width / 32
+    return Polygon(p - [0, (p[:, 1].max() + p[:, 1].min()) / 2])
+
+
+def kiss(width, creases=False):
+    """A lipstick print: two parted lips, with the fine lines of real lips when there is room for them."""
+    upper = [(-1, 0.03), (-0.68, 0.31), (-0.27, 0.54), (0, 0.4), (0.27, 0.54), (0.68, 0.31), (1, 0.03), (0.55, 0.08), (0.2, 0.13), (0, 0.08), (-0.2, 0.13), (-0.55, 0.08)]
+    lower = [(-0.9, -0.07), (-0.55, -0.48), (0, -0.67), (0.55, -0.48), (0.9, -0.07), (0.45, -0.09), (0, -0.13), (-0.45, -0.09)]
+    lips = unary_union([Polygon(spline(p, True)).buffer(0) for p in (upper, lower)])
+    if creases:                                            # wedges that start at the mouth and thin out towards the edge
+        cuts = [Polygon([(x - 0.026, s * 0.05), (x + 0.026, s * 0.05), (x * 1.16, s * (0.1 + long))])
+                for s, long in ((1, 0.27), (-1, 0.36)) for x, long in ((x, long * (1 - 0.45 * abs(x)) * k) for x, k in ((-0.6, 0.9), (-0.37, 1.1), (-0.13, 0.8), (0.12, 1.1), (0.36, 0.85), (0.6, 1)))]
+        lips = lips.difference(unary_union(cuts))
+    return affinity.scale(lips, width / 2, width / 2, origin=(0, 0))
+
+
+def kisses():
+    """A third print for the bow: lipstick prints and hearts. Returns the edge lines with the bright print, and the other hearts."""
+    regions, face, lines, folds, body, _ = shape()
+    rng = np.random.default_rng(SEED)
+    edge = clean(unary_union([lines, folds]).intersection(face))
+    room, placed, bright, other = face.difference(edge.buffer(0.35)), [], [], []
+    for make, reach, tries in ((lambda: kiss(7.4), 3.1, 500), (lambda: heart(3.4), 1.7, 700), (lambda: heart(2.4), 1.2, 1500)):
+        x0, y0, x1, y1 = face.bounds
+        for _ in range(tries):
+            x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+            g = affinity.translate(affinity.rotate(make(), rng.uniform(-28, 28), origin=(0, 0)), x, y)
+            if not room.contains(g.convex_hull) or any((x - a)**2 + (y - b)**2 < (reach + r + 0.25)**2 for a, b, r in placed):
+                continue
+            placed.append((x, y, reach))
+            (other if reach < 3 and len(placed) % 3 == 0 else bright).append(g)
+    return unary_union([edge, *bright]), clean(unary_union(other))
+
+
 def extrude(g, h):
     rings = [np.array(r.coords)[:-1] for p in map(orient, polys(g)) for r in (p.exterior, *p.interiors)]
     return m3.Manifold.extrude(m3.CrossSection(rings), h)

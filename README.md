@@ -1,6 +1,6 @@
 # Name bead maker
 
-Type a name and get a 3D-printable keychain: round beads in torn brush lettering, a light-bulb marquee style or six other fonts, with an optional bow,
+Type a name and get a 3D-printable keychain: round beads in torn brush lettering, a light-bulb marquee style or seven other fonts, with an optional bow,
 safari truck or guitar, and year circle. It makes a three-color 3MF (a 3D printer model file) that is ready to slice.
 
 ![The page, showing a finished keychain](name-beads/preview.png)
@@ -14,8 +14,8 @@ safari truck or guitar, and year circle. It makes a three-color 3MF (a 3D printe
 1. Press **Code**, then **Download ZIP**, and unzip it on a computer.
 2. Open `name-beads/index.html` in a browser. Nothing needs installing.
 3. Type a name, pick a theme, change anything you like, and press **Download 3MF**. For a team, press **Team list** and paste or upload the names;
-   you get a ZIP with one 3MF per name.
-4. Open the file in OrcaSlicer or Bambu Studio. Choose your own printer if it is not a Bambu P1S.
+   you get one 3MF for the whole team, or one per name.
+4. Open the file in Bambu Studio or OrcaSlicer. Pick your Bambu printer on the page first; it starts on the P1S.
 
 The letter beads open and slice in OrcaSlicer 2.5.3. The bow has been redrawn since and has not been sliced yet.
 Nothing has been printed yet.

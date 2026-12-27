@@ -13,7 +13,7 @@ from fontTools.ttLib import TTFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-"
-FONTS = {"permanent-marker": ("Marker", 400), "sancreek": ("Western", 400), "bangers": ("Comic", 400),
+FONTS = {"pacifico": ("Script", 400), "permanent-marker": ("Marker", 400), "sancreek": ("Western", 400), "bangers": ("Comic", 400),
          "luckiest-guy": ("Chunky", 400), "bungee": ("Block", 400), "fredoka": ("Rounded", 700)}
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Name bead maker</title>
-<meta name="claude:search" content="A generator for 3D-printable name keychains. Type a name and it draws round letter beads in torn, slanted red brush lettering, a light-bulb marquee style or six other fonts, under a leopard-print, shimmer or plain bow, with an optional safari truck or guitar and school-year circle, hanging in front of a cheer mat with pom-poms and a megaphone. Pick colors, a bead shape (round, star, heart, hexagon, square or flower), bead size, cord hole and spacers, then download a colored 3MF ready to slice, or upload a team list and get one file per name in a ZIP. Themes called Safari, Rockstar and Classic set a whole look at once. Also called an alphabet bead, letter bead or bag tag maker.">
+<meta name="claude:search" content="A generator for 3D-printable name keychains. Type a name and it draws round letter beads in torn, slanted red brush lettering, a light-bulb marquee style or seven other fonts, under a leopard-print, shimmer, kisses or plain bow, with an optional safari truck, guitar or heart and school-year circle, hanging in front of a cheer mat with pom-poms and a megaphone. Pick colors, a bead shape (round, star, heart, hexagon, square or flower), bead size, cord hole and spacers, then download a colored 3MF ready to slice, or upload a team list and get one file per name in a ZIP. Themes called Safari, Rockstar, Crush and Classic set a whole look at once. Also called an alphabet bead, letter bead or bag tag maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--ink:#f3f6ff;--dim:#aebbe0;--red:#d92b20;--panel:#0d1638;--field:#070d24;--card:#18244f;--on:#2a3b7a;--line:#3a4b8a;--gold:#ffc43c}
@@ -30,13 +30,15 @@ button[aria-pressed=true]{border-color:var(--gold);background:var(--on);box-shad
 .pick{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;margin-top:8px}
 .pick button{padding:8px 4px 6px;font-size:14px;line-height:1.25}
 .pick svg{display:block;height:34px;width:100%;margin-bottom:4px;fill:currentColor}
-#kits button{padding:12px 6px 10px;font-size:17px}#kits svg{height:84px;margin-bottom:8px}#kits small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+#bows button{font-size:13px;padding-inline:1px}#kits button{padding:12px 3px 10px;font-size:16px}#kits svg{height:84px;margin-bottom:8px}#kits small{display:block;color:var(--dim);font-weight:400;font-size:13px}
 .a{fill:var(--c1)}.b{fill:var(--c2)}.c{fill:var(--c3)}
 .pick b{display:grid;place-items:center;height:34px;margin-bottom:4px;font-weight:400;font-size:24px;color:var(--dim)}
 .themes{margin-top:8px}.themes i{display:inline-block;width:16px;height:16px;border-radius:50%;margin-inline-end:-4px;border:1px solid #0008}.themes span{margin-inline-start:10px}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .cols label{display:grid;gap:4px;font-weight:400}
 input[type=color]{width:100%;height:46px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.field{display:grid;gap:4px;margin-top:8px;font-weight:400}select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:600 16px "Barlow",sans-serif}
+body[data-scene=love]{--panel:#3b0c24;--field:#24050f;--card:#571838;--on:#7d2450;--line:#94406a;--dim:#eab9cd;--gold:#ff9ec4}
 .slide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-top:8px;font-weight:400}.slide input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--gold)}
 .check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:400}.check input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--gold)}
 #year{width:130px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:600 16px "Barlow",sans-serif}
@@ -45,7 +47,7 @@ input[type=color]{width:100%;height:46px;padding:3px;border:1px solid var(--line
 p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}fieldset .note{margin-top:8px}.warn{color:var(--gold)}
 #bar{position:sticky;bottom:0;z-index:3;margin:0 calc(-1*max(18px,4vw));padding:10px max(18px,4vw) 14px;background:var(--panel);border-top:1px solid var(--line);display:grid;gap:8px}
 #save{width:100%;min-height:54px;border:0;background:var(--red);color:#fff;font-size:20px}#save:hover{background:#c3241a}
-#save:disabled{background:#26325f;color:var(--dim);cursor:default}
+#save:disabled{background:var(--card);color:var(--dim);cursor:default}
 #status:empty{display:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media(max-width:679px) and (max-height:560px){#stage{position:relative}}
@@ -63,7 +65,7 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}fieldset .note{m
   <div class="name" id="onebox">
     <label for="name">Name</label>
     <input id="name" value="SAFARI" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false">
-    <div class="row"><button type="button" id="addheart">Add heart</button><button type="button" id="addpaw">Add paw</button></div>
+    <div class="row"><button type="button" id="addheart">Add heart</button><button type="button" id="addpaw">Add paw</button><button type="button" id="addkiss">Add kiss</button></div>
   </div>
   <div class="name" id="teambox" hidden>
     <label for="team">Names, one per line</label>
@@ -75,12 +77,12 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}fieldset .note{m
   </div>
   <fieldset>
     <legend>Start with a theme</legend>
-    <div class="pick" id="kits" style="--n:3"></div>
+    <div class="pick" id="kits"></div><input type="hidden" id="scene" value="cheer">
     <p class="note" id="kitnote"></p>
   </fieldset>
   <fieldset>
     <legend>Lettering</legend>
-    <div class="pick" id="fonts"></div><input type="hidden" id="font" value="safari">
+    <div class="pick" id="fonts" style="--n:3"></div><input type="hidden" id="font" value="safari">
   </fieldset>
   <fieldset>
     <legend>Colors</legend>
@@ -98,11 +100,11 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}fieldset .note{m
   </fieldset>
   <fieldset>
     <legend>Bow at the top</legend>
-    <div class="pick" id="bows"></div><input type="hidden" id="bow" value="leopard">
+    <div class="pick" id="bows" style="--n:5"></div><input type="hidden" id="bow" value="leopard">
   </fieldset>
   <fieldset>
     <legend>Charm at the bottom</legend>
-    <div class="pick" id="charms" style="--n:3"></div><input type="hidden" id="charm" value="truck">
+    <div class="pick" id="charms"></div><input type="hidden" id="charm" value="truck">
   </fieldset>
   <fieldset>
     <legend>Beads and size</legend>
@@ -114,9 +116,13 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}fieldset .note{m
   </fieldset>
   <fieldset>
     <legend>Printing</legend>
+    <label class="field" for="printer">Bambu printer<select id="printer"></select></label>
+    <p class="note" id="twonozzles">For an H2D, H2C or X2D, pick the H2S here, then switch to your printer in Bambu Studio.</p>
+    <label class="check" for="split"><input type="checkbox" id="split" checked>Separate plates, to waste less filament</label>
+    <label class="check" for="onefile" id="onefilebox"><input type="checkbox" id="onefile" checked>Whole team in one file, to waste even less</label>
     <label class="check" for="facedown"><input type="checkbox" id="facedown">Print face down, for a shimmer plate</label>
     <p class="note" id="facenote" hidden>The front of every piece lies on the plate and takes its finish. Choose your plate type in the slicer. The shimmer bow's face is flat.</p>
-    <p class="note">Files open in Bambu Studio or OrcaSlicer, set up for a Bambu P1S, 0.4 mm nozzle and PLA. Choose your own printer there if it is different. Nothing needs supports.</p>
+    <p class="note">Files open in Bambu Studio or OrcaSlicer, set up for this printer with a 0.4 mm nozzle and Bambu PLA Basic. Nothing needs supports.</p>
   </fieldset>
   <div class="row"><button type="button" id="reset">Reset the design</button></div>
   <div id="bar">
@@ -131,20 +137,21 @@ p{margin:0}.note{color:var(--dim);font-size:15px;max-width:60ch}fieldset .note{m
 <script src="lib/fflate.js"></script>
 <script src="data.js"></script>
 <script src="fonts.js"></script>
+<script src="printers.js"></script>
 <script src="engine.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id), MAX = Beads.MAX, KEY = 'name-beads';
-const THEMES = [['Default', '#111111', '#d92b20', '#f3dfae'], ['Sunset', '#d92b20', '#ffc23d', '#111111'], ['Teal', '#ffffff', '#00a5a2', '#111111'], ['Pink', '#ffffff', '#e0218a', '#111111'], ['Silver', '#111111', '#d92b20', '#cfd4da'], ['Navy', '#f4efe2', '#1f3f7a', '#8fc4c0']];
-const checks = ['both', 'addyear', 'spacers', 'facedown'], fields = ['name', 'team', 'mode', 'font', 'shape', 'bow', 'charm', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
+const THEMES = [['Default', '#111111', '#d92b20', '#f3dfae'], ['Sunset', '#d92b20', '#ffc23d', '#111111'], ['Teal', '#ffffff', '#00a5a2', '#111111'], ['Pink', '#ffffff', '#e0218a', '#111111'], ['Silver', '#111111', '#d92b20', '#cfd4da'], ['Navy', '#f4efe2', '#1f3f7a', '#8fc4c0'], ['Crush', '#ffffff', '#d4143c', '#ff8fb8']];
+const checks = ['both', 'addyear', 'spacers', 'facedown', 'split', 'onefile'], fields = ['name', 'team', 'mode', 'font', 'shape', 'bow', 'charm', 'scene', 'printer', 'bead', 'letter', 'outline', 'size', 'hole', 'year', ...checks];
 const get = () => Object.fromEntries(fields.map((f) => [f, checks.includes(f) ? $(f).checked : $(f).value]));
-const put = (v) => { for (const f of fields) if (v && f in v) checks.includes(f) ? $(f).checked = !!v[f] : $(f).value = v[f]; if (!Beads.STYLES.some(([id]) => id === $('font').value)) $('font').value = 'safari'; if (!Beads.SHAPES.some(([id]) => id === $('shape').value)) $('shape').value = 'round'; if (!($('bow').value in Beads.BOWS) && $('bow').value !== 'none') $('bow').value = 'leopard'; if (!($('charm').value in Beads.CHARMS) && $('charm').value !== 'none') $('charm').value = 'none'; };
+const put = (v) => { for (const f of fields) if (v && f in v) checks.includes(f) ? $(f).checked = !!v[f] : $(f).value = v[f]; if (!Beads.STYLES.some(([id]) => id === $('font').value)) $('font').value = 'safari'; if (!Beads.SHAPES.some(([id]) => id === $('shape').value)) $('shape').value = 'round'; if (!($('bow').value in Beads.BOWS) && $('bow').value !== 'none') $('bow').value = 'leopard'; if (!($('charm').value in Beads.CHARMS) && $('charm').value !== 'none') $('charm').value = 'none'; if (!(($('printer').value || '') in PRINTERS)) $('printer').value = 'p1s'; if ($('scene').value !== 'love') $('scene').value = 'cheer'; };
 // Settings saved before the bow and charm could be chosen apart from the lettering.
 const update = (v) => { if (v && typeof v.bow === 'boolean') { const rock = v.font === 'rockstar'; v.bow = !v.bow ? 'none' : rock ? 'shimmer' : 'leopard'; v.charm = !v.truck ? 'none' : rock ? 'guitar' : 'truck'; } return v; };
 // A theme sets the lettering, bow, charm and colors together. Classic leaves the lettering if it is already one of the simple fonts.
-const KITS = [['safari', 'Safari', 'Brush letters', 'leopard', 'truck', 0], ['rockstar', 'Rockstar', 'Light bulbs', 'shimmer', 'guitar', 4], ['luckiest-guy', 'Classic', 'Six simple fonts', 'plain', 'none', 5]];
-const themed = (font) => font === 'safari' || font === 'rockstar';
-const opts = () => ({ ...get(), bow: $('bow').value === 'none' ? '' : $('bow').value, charm: $('charm').value === 'none' ? '' : $('charm').value, size: +$('size').value, hole: +$('hole').value, year: $('addyear').checked ? Beads.parseYear($('year').value) : '', spacer: 2 });
+const KITS = [['safari', 'Safari', 'Brush letters', 'leopard', 'truck', 0], ['rockstar', 'Rockstar', 'Light bulbs', 'shimmer', 'guitar', 4], ['pacifico', 'Crush', 'Love notes', 'kisses', 'heart', 6, 'love'], ['luckiest-guy', 'Classic', 'Simple fonts', 'plain', 'none', 5]];
+const themed = (font) => ['safari', 'rockstar', 'pacifico'].includes(font);
+const opts = () => ({ ...get(), bow: $('bow').value === 'none' ? '' : $('bow').value, charm: $('charm').value === 'none' ? '' : $('charm').value, together: !$('split').checked, size: +$('size').value, hole: +$('hole').value, year: $('addyear').checked ? Beads.parseYear($('year').value) : '', spacer: 2 });
 
 $('themes').innerHTML = THEMES.map(([n, ...c], i) => `<button type="button" id="theme${i}" data-i="${i}">${c.map((x) => `<i style="background:${x}"></i>`).join('')}<span>${n}</span></button>`).join('');
 
@@ -168,15 +175,32 @@ const mini = (n) => { const f = Beads.charmPaths(n); return area(f.body, 'c') + 
 const boxOf = (n) => { const b = DATA[n in Beads.BOWS ? 'bow' : n].box; return `${b[0] - 1} ${-b[3] - 1} ${b[2] - b[0] + 2} ${b[3] - b[1] + 2}`; };
 const none = () => `<button type="button" data-v="none"><b aria-hidden="true">–</b>None</button>`;
 $('bows').innerHTML = none() + Object.keys(Beads.BOWS).map((n) => `<button type="button" data-v="${n}"><svg viewBox="${boxOf(n)}" aria-hidden="true">${mini(n)}</svg>${n[0].toUpperCase() + n.slice(1)}</button>`).join('');
-$('charms').innerHTML = none() + Object.entries(Beads.CHARMS).map(([n, label]) => `<button type="button" data-v="${n}"><svg viewBox="${boxOf(n)}" aria-hidden="true">${mini(n)}</svg>${label}</button>`).join('');
+$('charms').innerHTML = none() + Object.entries(Beads.CHARMS).map(([n, label]) => `<button type="button" data-v="${n}"><svg viewBox="${boxOf(n)}" aria-hidden="true">${mini(n)}</svg>${label.replace('Safari truck', 'Truck')}</button>`).join('');
 $('kits').innerHTML = KITS.map(([font, label, about, bow, , c], i) => {
   const f = Beads.face('A', 32, font);
   return `<button type="button" data-i="${i}" style="--c1:${THEMES[c][1]};--c2:${THEMES[c][2]};--c3:${THEMES[c][3]}"><svg viewBox="-20 -12 40 62" aria-hidden="true">${mini(bow)}<g transform="translate(0 33)"><circle class="a" r="16"/>${area(f.outline, 'c')}${area(f.letter, 'b')}</g></svg>${label}<small>${about}</small></button>`;
 }).join('');
 
+$('printer').innerHTML = Object.entries(PRINTERS).map(([id, p]) => `<option value="${id}">${p.name}</option>`).join('');
+
+const SHEEN = `<linearGradient id="sheen" gradientUnits="userSpaceOnUse" x2="9" y2="7" spreadMethod="reflect">${['#ff5fa2', '#ffe45c', '#5cf2c0', '#5fb4ff', '#c27bff'].map((c, i) => `<stop offset="${i / 4}" stop-color="${c}" stop-opacity=".22"/>`).join('')}</linearGradient>`;
+const hash = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };   // the same scatter every time
+// Pink, with red hearts and lipstick prints. Spots are spread over a grid, and kept off the middle, where the chain hangs.
+function love(w, h) {
+  const heart = Beads.svgPath(Beads.glyph(Beads.HEART)), kiss = Beads.svgPath(Beads.glyph(Beads.KISS)), u = Math.min(w, h) / 100, across = Math.max(4, Math.round(w / (26 * u))), down = Math.max(4, Math.round(h / (26 * u)));
+  let s = '';
+  for (let i = 0; i < across * down; i++) {
+    const x = (i % across + 0.2 + 0.6 * hash(i)) * w / across, y = (Math.floor(i / across) + 0.2 + 0.6 * hash(i + 300)) * h / down, middle = Math.abs(x - w / 2) < 24, isKiss = (i + Math.floor(i / across)) % 3 === 0;
+    const k = u * (isKiss ? 0.2 + 0.07 * hash(i + 50) : 0.06 + 0.1 * hash(i + 50)) * (middle ? 0.6 : 1);
+    s += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(56 * hash(i + 80) - 28).toFixed(0)}) scale(${k.toFixed(3)})" d="${isKiss ? kiss : heart}" fill="${isKiss ? '#c2103a' : ['#e0193f', '#ff5c8d', '#e0193f', '#ffffff'][i % 4]}" opacity="${isKiss ? 0.82 : 0.9}"/>`;
+  }
+  return `<defs><linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#ffc4d9"/><stop offset="1" stop-color="#ff8db5"/></linearGradient>${SHEEN}</defs><rect width="${w}" height="${h}" fill="url(#wall)"/>
+  <path transform="translate(${w / 2} ${h * 0.5}) scale(${h / 105})" d="${heart}" fill="#fff" opacity=".22"/>${s}`;
+}
+
 // A cheer mat under stage lights, drawn for a w x h box in millimetres. The pom-poms and megaphone take the team's colors.
 function scene(w, h, o) {
-  const u = Math.min(w, h * 0.62), g = h * 0.86, rnd = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const u = Math.min(w, h * 0.62), g = h * 0.86, rnd = hash;
   const star = (x, y, r, fill, turn = 0) => `<path transform="translate(${x} ${y}) rotate(${turn})" fill="${fill}" d="M${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; return `${(q * Math.cos(a)).toFixed(2)} ${(q * Math.sin(a)).toFixed(2)}`; }).join('L')}z"/>`;
   const beam = (x, a, b) => `<path d="M${w * x - 3} -4h6L${w * b} ${g}H${w * a}z" fill="url(#beam)"/>`;
   const pom = (x, y, r, seed) => {
@@ -190,13 +214,20 @@ function scene(w, h, o) {
   const horn = (x, y, k) => `<ellipse cx="${x}" cy="${y + k * 0.47}" rx="${k * 0.62}" ry="${k * 0.07}" fill="#0004"/><g transform="translate(${x} ${y}) rotate(-14) scale(${k / 100})"><path d="M-8 22q4 26 24 22l2-26" fill="none" stroke="#141a33" stroke-width="7"/><path d="M-62 -9L40 -40V40L-62 9z" fill="${o.outline}"/><path d="M-20 -21.800L4 -29V29L-20 21.800z" fill="${o.letter}"/><path d="M-62 2L40 12V40L-62 9z" fill="#0002"/><ellipse cx="40" rx="13" ry="42" fill="${o.letter}"/><ellipse cx="42" rx="8.500" ry="34" fill="#141a33"/><rect x="-70" y="-12" width="10" height="24" rx="4" fill="#141a33"/></g>`;
   const confetti = Array.from({ length: 70 }, (_, i) => { const x = w * rnd(i), y = g * 0.94 * rnd(i + 90), c = ['#ffffff', o.outline, o.letter, '#ffd24a'][i % 4]; return i % 9 === 0 ? star(x, y, 3.2, c, 70 * rnd(i + 7)) : `<rect x="${x}" y="${y}" width="2.6" height="1.3" rx=".3" fill="${c}" opacity=".85" transform="rotate(${360 * rnd(i + 40)} ${x} ${y})"/>`; }).join('');
   const seams = [-0.9, -0.45, 0, 0.45, 0.9].map((k) => `<path d="M${w * (0.5 + k * 0.6)} ${g}L${w * (0.5 + k * 1.2)} ${h}" stroke="#fff" stroke-opacity=".35" stroke-width=".9"/>`).join('');
-  return `<defs><linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#123a9c"/><stop offset="1" stop-color="#3f86ea"/></linearGradient><linearGradient id="beam" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient><linearGradient id="sheen" gradientUnits="userSpaceOnUse" x2="9" y2="7" spreadMethod="reflect">${['#ff5fa2', '#ffe45c', '#5cf2c0', '#5fb4ff', '#c27bff'].map((c, i) => `<stop offset="${i / 4}" stop-color="${c}" stop-opacity=".22"/>`).join('')}</linearGradient></defs>
+  return `<defs><linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#123a9c"/><stop offset="1" stop-color="#3f86ea"/></linearGradient><linearGradient id="beam" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>${SHEEN}</defs>
   <rect width="${w}" height="${h}" fill="url(#wall)"/>${beam(0.06, 0.2, 0.62)}${beam(0.94, 0.38, 0.8)}${beam(0.5, 0.3, 0.7)}${confetti}
   <rect y="${g}" width="${w}" height="${h - g}" fill="#143a94"/><rect y="${g}" width="${w}" height="1.6" fill="#fff" opacity=".55"/>${seams}
   ${pom(w * 0.17, g - u * 0.06, u * 0.17, 1)}${pom(w * 0.31, g + u * 0.05, u * 0.12, 60)}${horn(w * 0.895, g - u * 0.01, u * 0.165)}`;
 }
 
 let started = false;                                       // nothing is remembered until the last visit's settings are back
+// A team shares files of up to about 100 letters, so that the slicer can still open them.
+function batches(list) {
+  const out = [];
+  let n = 1e9;
+  for (const t of list) { if (n + t.chars.length > 100) { out.push([]); n = 0; } out.at(-1).push(t); n += t.chars.length; }
+  return out;
+}
 let shown = 0, busy = false;                              // which team name is in the preview; whether a file is being built
 // The buttons that pick a team name to preview, and what to know about each name.
 function roster(list) {
@@ -223,12 +254,21 @@ function draw() {
   [...$('kits').children].forEach((b, i) => b.setAttribute('aria-pressed', i === kit));
   $('kitnote').textContent = kit < 0 ? 'You have your own mix. Pick a theme to start again from it.' : 'Change anything below to make it your own.';
   ['bead', 'letter', 'outline'].forEach((k, i) => $('form').style.setProperty('--c' + (i + 1), o[k]));
+  document.body.dataset.scene = o.scene; $('onefilebox').hidden = !many;
   $('shapenote').hidden = !(['star', 'heart'].includes(o.shape) && (o.size < 32 || o.hole > 5)); $('facenote').hidden = !o.facedown;
   const len = Beads.lengthOf(chars, o), fits = Beads.layout(chars, o).fits, badYear = $('addyear').checked && !o.year;
   const links = Beads.chain(chars, o), beads = links.filter((l) => l.kind === 'bead').length;
-  const one = !chars.length ? 'Type at least one letter or number.' : badYear ? 'Type the year as 2027 or 2026-2027.' : !fits ? 'That is too much for one plate. Make the beads smaller.' : (typed.length > MAX ? `Only the first ${MAX} fit on one plate. ` : '') + `${beads} ${beads === 1 ? 'bead' : 'beads'}, about ${(len / 25.4).toFixed(1)} inches long before the clip.`;
-  $('hint').textContent = !many ? one : !list.length ? 'Add at least one name.' : badYear ? one : `${list.length} ${list.length === 1 ? 'name' : 'names'}, ${made} ${made === 1 ? 'file' : 'files'}. Each file is one keychain on its own plate.`;
-  $('save').textContent = many ? `Download ${made || ''} ${made === 1 ? 'file' : 'files'} (ZIP)`.replace('  ', ' ') : 'Download 3MF';
+  const one = !chars.length ? 'Type at least one letter or number.' : badYear ? 'Type the year as 2027 or 2026-2027.' : !fits ? 'That is too much for one plate. Make the beads smaller.' : (typed.length > MAX ? `Only the first ${MAX} are used. ` : '') + `${beads} ${beads === 1 ? 'bead' : 'beads'}, about ${(len / 25.4).toFixed(1)} inches long before the clip.`;
+  // How the plates are split, and what that saves next to everything mixed (and, for a team, next to one file each).
+  const goes = many ? list.filter((t) => t.ok) : [{ name: '', chars }], any = goes.length && goes[0].chars.length, joined = many && o.onefile;
+  let print = '';
+  if (any && !badYear) {
+    const sets = joined ? batches(goes) : goes.map((t) => [{ name: '', chars: t.chars }]), count = (together) => sets.reduce((s, jobs) => { const q = { ...o, together }, L = Beads.layout(jobs, q); return { plates: s.plates + L.plates.length, n: s.n + Beads.changes(L.plates, q) }; }, { plates: 0, n: 0 });
+    const now = count(o.together), mixed = o.together ? now : goes.reduce((s, t) => { const q = { ...o, together: true }; return s + Beads.changes(Beads.layout(t.chars, q).plates, q); }, 0);
+    print = ` ${now.plates} ${now.plates === 1 ? 'plate' : 'plates'}, about ${now.n} filament changes${!o.together && mixed > now.n ? ` instead of ${mixed}` : ''}.`;
+  }
+  $('hint').textContent = !many ? one + print : !list.length ? 'Add at least one name.' : badYear ? one : `${list.length} ${list.length === 1 ? 'name' : 'names'}, ${joined ? (batches(goes).length === 1 ? 'one file' : `${batches(goes).length} files`) : `${made} ${made === 1 ? 'file' : 'files'}`}.${print}`;
+  $('save').textContent = joined && batches(goes).length < 2 ? 'Download team 3MF' : many ? `Download ${(joined ? batches(goes).length : made) || ''} ${made === 1 ? 'file' : 'files'} (ZIP)`.replace('  ', ' ') : 'Download 3MF';
   $('save').disabled = busy || !ready || badYear || (many ? !made : !chars.length || !fits);
   // The chain, top down from y = 0.
   let y = 0, s = '';
@@ -238,8 +278,7 @@ function draw() {
   links.forEach((l, i) => {
     if (o.spacers && i) { s += `<rect x="${-sr}" y="${y}" width="${2 * sr}" height="${sp}" rx="1.6" fill="${o.letter}"/><rect x="${-sr}" y="${y + sp * 0.62}" width="${2 * sr}" height="${sp * 0.38}" rx="1.6" fill="#0003"/>`; y += sp; }
     if (l.kind === 'bow') { shape(o.bow, 0, 2.4 + DATA.bow.box[3]); y += 2.4 + l.long; return; }
-    if (l.kind === 'guitar') { shape('guitar', 0, y + DATA.guitar.top); y += l.long; return; }
-    if (l.kind === 'truck') { shape('truck', 1.5, y + DATA.truck.box[3]); y += l.long; return; }
+    if (l.kind in Beads.CHARMS) { const truck = l.kind === 'truck'; shape(l.kind, truck ? 1.5 : 0, y + (truck ? DATA.truck.box[3] : DATA[l.kind].top)); y += l.long; return; }
     const f = Beads.face(l.ch, o.size, o.font, o.shape), edge = Beads.outline(o.shape, o.size).p, d = Beads.svgPath(edge);
     s += `<g transform="translate(0 ${y + l.up})"><path transform="translate(1.6 2.4)" d="${d}" fill="#0004"/><path d="${d}" fill="${o.bead}" stroke="#fff" stroke-opacity=".28" stroke-width=".6"/>${path(f.outline, o.outline)}${path(f.letter, o.letter)}${sheen(edge)}</g>`;
     y += l.long;
@@ -248,7 +287,7 @@ function draw() {
   const cord = `<path d="M-1.6 -9V${y + 5}M1.6 -9V${y + 5}" stroke="#241a16" stroke-width="3"/><circle cy="${y + 5}" r="3.6" fill="#241a16"/>
     <path d="M-5 -8C-10 -16 -8 -29 0 -29S10 -16 5 -8Q0 -3 -5 -8z" fill="none" stroke="#17110f" stroke-width="3.2"/><path d="M-6.6 -14C-8.4 -20 -6 -26 -1 -26.8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/><rect x="-4" y="-9" width="8" height="8" rx="2.5" fill="#241a16"/>`;
   $('art').setAttribute('viewBox', `0 0 ${w} ${h}`);
-  $('art').innerHTML = scene(w, h, o) + `<g transform="translate(${w / 2} ${top})">${cord}${s}</g>`;
+  $('art').innerHTML = (o.scene === 'love' ? love(w, h) : scene(w, h, o)) + `<g transform="translate(${w / 2} ${top})">${cord}${s}</g>`;
   if (started) try { localStorage.setItem(KEY, JSON.stringify(get())); } catch {}
 }
 
@@ -263,7 +302,12 @@ $('form').addEventListener('submit', async (e) => {
   const pause = () => new Promise((r) => setTimeout(r, 30));
   try {
     let filename, data;
-    if (many) {
+    const sets = many && o.onefile ? batches(list) : [];
+    if (sets.length) {
+      const files = {};
+      for (const [i, jobs] of sets.entries()) { say(sets.length > 1 ? `Building file ${i + 1} of ${sets.length}…` : `Building one file for ${list.length} ${list.length === 1 ? 'name' : 'names'}…`); await pause(); files[`team_beads${sets.length > 1 ? '_' + (i + 1) : ''}.3mf`] = Beads.threeMF(jobs, o); }
+      if (sets.length === 1) [[filename, data]] = Object.entries(files); else { filename = 'team_beads.zip'; data = fflate.zipSync(files, { level: 0 }); }
+    } else if (many) {
       const files = {};
       for (const [i, t] of list.entries()) { say(`Building ${i + 1} of ${list.length}: ${t.name}`); await pause(); files[t.file] = Beads.threeMF(t.chars, o); }
       filename = 'team_beads.zip'; data = fflate.zipSync(files, { level: 0 });   // the 3MFs are already compressed
@@ -273,7 +317,7 @@ $('form').addEventListener('submit', async (e) => {
     }
     say(`Saving ${filename}…`);
     await save({ filename, data });
-    say(many ? `Saved ${filename}. Unzip it, then open each 3MF in your slicer.` : `Saved ${filename}. Open it in Bambu Studio or OrcaSlicer.`);
+    say(filename.endsWith('.zip') ? `Saved ${filename}. Unzip it, then open each 3MF in your slicer.` : `Saved ${filename}. Open it in Bambu Studio or OrcaSlicer.`);
   } catch (err) {
     say({ declined: 'Download cancelled.', rate_limited: 'Wait a moment, then try again.', host_unavailable: 'This app cannot save files. Open this page in a browser instead.' }[err?.code] || 'The file could not be saved. Try opening this page in a browser.');
   }
@@ -307,7 +351,7 @@ $('kits').addEventListener('click', (e) => {
   const b = e.target.closest('button'), kit = b && KITS[b.dataset.i];
   if (!kit) return;
   if (themed(kit[0]) || themed($('font').value)) $('font').value = kit[0];
-  $('bow').value = kit[3]; $('charm').value = kit[4];
+  $('bow').value = kit[3]; $('charm').value = kit[4]; $('scene').value = kit[6] || 'cheer';
   [$('bead').value, $('letter').value, $('outline').value] = THEMES[kit[5]].slice(1);
   if (!busy) say(''); draw();
 });
@@ -318,7 +362,7 @@ $('reset').addEventListener('click', () => { put({ ...first, name: $('name').val
 $('themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { [$('bead').value, $('letter').value, $('outline').value] = THEMES[b.dataset.i].slice(1); draw(); } });
 $('fonts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('font').value = b.dataset.font; if (!busy) say(''); draw(); } });
 $('shapes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('shape').value = b.dataset.shape; if (!busy) say(''); draw(); } });
-for (const [id, c] of [['addheart', Beads.HEART], ['addpaw', Beads.PAW]]) $(id).addEventListener('click', () => { const n = $('name'), at = n.selectionStart ?? n.value.length; n.setRangeText(c, at, n.selectionEnd ?? at, 'end'); if (!busy) say(''); draw(); });
+for (const [id, c] of [['addheart', Beads.HEART], ['addpaw', Beads.PAW], ['addkiss', Beads.KISS]]) $(id).addEventListener('click', () => { const n = $('name'), at = n.selectionStart ?? n.value.length; n.setRangeText(c, at, n.selectionEnd ?? at, 'end'); if (!busy) say(''); draw(); });
 $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 
 // On claude.ai the page asks the viewer to save the file; opened straight from the repo it is an ordinary download.

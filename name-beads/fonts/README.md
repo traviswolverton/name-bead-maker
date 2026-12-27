@@ -1,12 +1,13 @@
 # Fonts
 
-> **What this covers:** the six open source fonts the name bead maker offers, who made them and their licenses.  
+> **What this covers:** the seven open source fonts the name bead maker offers, who made them and their licenses.  
 > **Read it if:** you want to credit a font, reuse one or add another.  
 > **Status:** Tested by `node ../test.js`. Nothing has been printed.  
 > **Next:** [name bead maker](../README.md).
 
 | On the page | Font | Made by | License |
 |---|---|---|---|
+| Script | Pacifico | The Pacifico Project Authors | [SIL OFL 1.1](LICENSE-pacifico.txt) |
 | Marker | Permanent Marker | Font Diner | [Apache 2.0](LICENSE-permanent-marker.txt) |
 | Western | Sancreek | The Sancreek Project Authors | [SIL OFL 1.1](LICENSE-sancreek.txt) |
 | Comic | Bangers | The Bangers Project Authors | [SIL OFL 1.1](LICENSE-bangers.txt) |
